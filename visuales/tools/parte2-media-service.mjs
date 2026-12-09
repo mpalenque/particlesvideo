@@ -15,8 +15,12 @@ export async function createParte2MediaService({ env = process.env, configFile, 
   const configuredRoots = env.PARTE2_DDS_ROOT ? env.PARTE2_DDS_ROOT.split(';').filter(Boolean) : config.ddsRoots;
   if (!Array.isArray(configuredRoots) || !configuredRoots.length) throw new Error('Parte 2 necesita ddsRoots.');
   const packageRoot = path.join(project, 'vendor/parte2');
-  const placeholderDDSRoot = config.placeholderDDSRoot && path.resolve(project, config.placeholderDDSRoot);
-  const placeholderInkRoot = config.placeholderInkRoot && path.resolve(project, config.placeholderInkRoot);
+  // Stills are an explicit offline rehearsal mode. A show must never silently
+  // replace its animation (especially FINAL's INK input) with one frozen frame.
+  const allowPlaceholders = env.PARTE2_PLACEHOLDERS == null
+    ? config.allowPlaceholders === true : env.PARTE2_PLACEHOLDERS === '1';
+  const placeholderDDSRoot = allowPlaceholders && config.placeholderDDSRoot && path.resolve(project, config.placeholderDDSRoot);
+  const placeholderInkRoot = allowPlaceholders && config.placeholderInkRoot && path.resolve(project, config.placeholderInkRoot);
   const paths = {
     packageRoot,
     ddsRoots: [

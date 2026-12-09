@@ -20,10 +20,10 @@ try {
   await b.waitFor('!!window.vis', 60000);
   check('Hosted system initialized', await b.ev('({status:vis.parte2.status,error:vis.parte2.error})'), x => x.status === 'ready');
   if (await b.ev('!vis.parte2.system')) throw new Error('Parte 2 did not initialize');
-  check('444 controls registered before editor hello', await b.ev("vis.params.list().filter(p=>p.id.startsWith('parte2.')).length"), x => x === 444);
+  check('Every Parte 2 control registered before editor hello', await b.ev("({host:vis.params.list().filter(p=>p.id.startsWith('parte2.')).length,system:vis.parte2.system.params.list().length})"), x => x.host === x.system && x.host >= 444);
   check('No independent loop or input connections', await b.ev('({hosted:vis.parte2.system.hosted,raf:!!vis.parte2.system.raf,midi:!!vis.parte2.system.midi.access,osc:!!vis.parte2.system.osc,bus:!!vis.parte2.system.bus})'), x => x.hosted && !x.raf && !x.midi && !x.osc && !x.bus);
   const catalog = await (await fetch(new URL('parte2/api/catalog', b.url))).json();
-  check('63 complete clips resolved exclusively on E:', { totals: catalog.totals, roots: catalog.roots.filter(r => r.clips).map(r => r.path) }, x => x.totals.completeClips === 63 && x.roots.every(p => /^E:/i.test(p)));
+  check('65 or more complete clips resolved exclusively on E:', { totals: catalog.totals, roots: catalog.roots.filter(r => r.clips).map(r => r.path) }, x => x.totals.completeClips >= 65 && x.roots.every(p => /^E:/i.test(p)));
   const overlay = await fetch(new URL('parte2/assets/part2-overlay.png', b.url));
   check('Local overlay served', overlay.status, x => x === 200);
   const ink = await fetch(new URL('parte2/ink/000000.dds', b.url));

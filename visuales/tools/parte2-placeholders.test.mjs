@@ -5,7 +5,7 @@ import { createParte2MediaService } from './parte2-media-service.mjs';
 
 test('versioned Parte 2 placeholders serve a still for every available DDS sequence and INK', async () => {
   const service = await createParte2MediaService({
-    env: { ...process.env, PARTE2_DDS_ROOT: 'Z:/no-show-media', PARTE2_INK_ROOT: 'Z:/no-show-ink' },
+    env: { ...process.env, PARTE2_PLACEHOLDERS: '1', PARTE2_DDS_ROOT: 'Z:/no-show-media', PARTE2_INK_ROOT: 'Z:/no-show-ink' },
   });
   const server = createServer((req, res) => { void service.handle(req, res); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

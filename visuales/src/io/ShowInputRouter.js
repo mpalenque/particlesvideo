@@ -1,5 +1,6 @@
 import { normalizeMidiMessage } from '../../vendor/parte2/system/midi.js';
 import { matches } from '../../vendor/parte2/system/mappings.js';
+import { PARTE2_FIRST_CUE, PARTE2_LAST_CUE } from '../../vendor/parte2/system/named-video-cues.js';
 
 export class ShowInputRouter {
   constructor(ctx) { this.ctx = ctx; this.recent = []; }
@@ -19,7 +20,7 @@ export class ShowInputRouter {
     else if (msg.kind === 'note' && msg.channel === 10 && msg.note >= 1 && msg.note <= 29) mapper.dispatch(msg);
     else if (parte2.system?.mapper.mappings.some(row => row.target === 'scene.goto' && row.enabled !== false && matches(row.source, msg))) {
       fired = parte2.system.mapper.dispatch(msg, { filter: row => row.target === 'scene.goto' });
-    } else if (!parte2.system && msg.kind === 'note' && msg.channel === 10 && msg.note >= 60 && msg.note <= 80) {
+    } else if (!parte2.system && msg.kind === 'note' && msg.channel === 10 && msg.note >= PARTE2_FIRST_CUE && msg.note <= PARTE2_LAST_CUE) {
       if (msg.on) { this.ctx.scenes.goto(`parte2:${msg.note}`); fired = ['show.parte2.scene']; }
     } else {
       const globalOSC = msg.kind === 'osc' && /^\/(?:p|pn|a|scene)(?:\/|$)/.test(msg.address);

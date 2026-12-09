@@ -81,7 +81,15 @@ export async function browser({ directory = root, production = false, port = 519
     };
     const waitFor = async (expression, ms = 60000) => {
       const end = Date.now() + ms;
-      while (Date.now() < end) { if (await ev(expression)) return; await sleep(100); }
+      while (Date.now() < end) {
+        try { if (await ev(expression)) return; }
+        catch (error) {
+          // A reload invalidates the previous execution context between CDP
+          // Page.reload and the first poll; wait for the new document only.
+          if (!/Inspected target navigated|Execution context was destroyed|Cannot find context with specified id/.test(error.message)) throw error;
+        }
+        await sleep(100);
+      }
       throw new Error(`Timeout ${expression}\n${JSON.stringify(errors).slice(0, 6000)}`);
     };
     const shot = async file => {

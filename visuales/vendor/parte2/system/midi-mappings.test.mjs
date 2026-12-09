@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeMidiMessage, MidiClock, MidiInput } from './midi.js';
-import { Mapper, DEFAULT_MAPPINGS, attachToHost } from './mappings.js';
+import { Mapper, DEFAULT_MAPPINGS, MAPPINGS_VERSION, attachToHost } from './mappings.js';
 
 const memory = () => {
   const data = new Map();
@@ -184,7 +184,7 @@ test('v3 migrates only the untouched FULL selector and preserves learned/edited/
   storage.setItem('parte2.mappings', JSON.stringify({ version: 2, mappings: [original] }));
   const migrated = rig({ storage }); await migrated.mapper.init();
   assert.equal(migrated.mapper.mappings[0].edge, 'both');
-  assert.equal(JSON.parse(storage.getItem('parte2.mappings')).version, 3);
+  assert.equal(JSON.parse(storage.getItem('parte2.mappings')).version, MAPPINGS_VERSION);
   for (const changed of [
     { ...original, learned: true },
     { ...original, source: { kind: 'note', channel: 5, note: 50 } },

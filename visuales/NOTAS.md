@@ -2480,3 +2480,121 @@ ESO A SHOW ASI DE OTRA PC PUEDO BAJARME ESTA UTLIMA VERSION"*.
 - **Trampa de Windows:** el `tar` del PATH en Git Bash es GNU tar y toma `-f C:/...` como un host
   remoto (*"Cannot connect to C: resolve failed"*). El zip lo tiene que armar el `bsdtar` de
   `System32`, llamado por ruta absoluta.
+
+## Impulsos, bancos Milky y desplazamientos en Parte 2 (2026-09-09)
+
+Manuel, textual: *"en toda la parte final que tenes los efectos milky quiero que generes otros
+presets interesantes de efectos para usar milky. fijate q los usas generando el ruido pero tambien
+aveces lo usas para displacement. asi que quiero mas variedades de eso. y que utilices distintos
+para q ya esten usandose cuando le llega las notas midi que los activa. tambien quiero que hagas
+otros efectos tipo glitch o ruido noise o por ejemplo de cortar las imagenes de las secuencias,
+ejemplo que haya una que la cortes a la mitad, todos impulsos q debes usar con las notas midi que
+llegan del ableton. [...] toma de referencia los shows audiovisuales de ryoji ikeda. bien elegante
+no hagas nadda feeo y armalo cosa de poder hacer un fallback si no me gusta algo"*.
+
+Propuesta, tablas y cómo probarlo en `PARTE 1/PLAN-PARTE2-FX.md`. Resumen de la vuelta:
+
+- **Cómo se diseñó.** Tres agentes propusieron sets completos desde ángulos distintos (purista
+  Ikeda, materia Milky, operador a 180 BPM), dos jueces los puntuaron y un último los fundió.
+  Reglas que quedaron: líneas de 2 texels mínimo (un A de 560 × 896 se proyecta a 448 × 1008 y
+  una línea de 1 texel se cae), grillas sin diagonal (`seedOrthogonal`), caídas en escalones y
+  offsets en múltiplos de 56 px (448 / 8) para que la grilla de bloques cierre, un solo negativo y
+  apagado por defecto, y el kick NO corta cada negra (tres cortes por segundo saturan y duplican
+  los gates de video, que ya llegan con el patrón de batería).
+- **Banco Milky `ikeda`** (`presets-ikeda.js`, corre por `stepFull`): `trama`, `barras`, `pixel`,
+  `reticula` reemplazan 1:1 el índice de velocity de las notas 6–11; `horizonte` y `pixelFull`
+  los dos primeros FULL, con `final` intacto en el índice 4. Palancas nuevas del grafo, todas con
+  default = original: `seedPulseBeats`, `seedGridCells`, `seedLineWidth`, `seedOrthogonal`,
+  `ditherCell`, `ditherThresholdSteps`, `randomDirectionBeats`, dirección `cardinal`, `hscb` de
+  salida, `kickFlipX`/`snareColumns` (el kick invierte el tirón de barras/horizonte, la snare lo
+  pasa a columnas).
+- **Precalentado** (`milky.warm`): los presets del banco corren siempre en 60–80. Medido: 165
+  pasadas y 1,4 ms de CPU con todo caliente y un impulso activo; 318 pasadas y 1,9 ms con el FULL.
+- **Milky como desplazamiento**: `comp_warpFrag` suma técnicas `uv` (la textura Milky como mapa
+  directo), `bandas` (una muestra por banda: cortes rectos) y `binario` (offset fijo donde el
+  dither es blanco); `warp.control` elige FULL, los seis A cada uno en su bloque
+  (`blocksControl`) o el video; y una envolvente por kick (`fx.warp.*`, técnica propia `bandas`).
+- **Impulsos** (`fx.js` + `fx-shaders.js`): dos pasadas post sobre la imagen compuesta, geometría
+  (corte a la mitad, franjas, tercios, desgarro, mosaico, permutación, congelado) y color (umbral
+  1 bit, negativo, bloque en negro, ruido binario, código de barras). Se disparan con `kick1`
+  (ch1 n0, antes sin consumidor → reloj y envolvente), ch1 n2 → desgarro, ch1 n4 → bloque en
+  negro, `percussion` (ch2 36–53 → tabla por nota) y los gates ch7 1–6 (congelar bloque).
+- **Fallback**: `fx.enabled` maestro (render idéntico al anterior), `milky.bank`/`fullBank`
+  `original`, `warp.technique` `original`, un `enabled` por impulso. Mapeos v4: las tablas
+  guardadas que conservan el perfil público reciben las filas web nuevas sin pisar CC.
+- **Qué se probó y se descartó (capturas en `performance-check/parte2-fx/`):**
+  - `trama` con glow (.3 y .6): todo el bloque gris mugriento. Sin glow y umbral 4: grilla blanca
+    nítida sobre negro. Con 8 celdas y línea de 3 texels: textura ruidosa. Quedó sin glow.
+  - `respiracion` (ruido fino cuya densidad escalona con la negra, sobre el grafo SPLASH): en
+    tres variantes dio manchas grandes blancas y negras, nunca ruido texel a texel. Reemplazado
+    por `pixel` (dither por celdas de 8), que en el FULL se veía exactamente como una matriz de
+    datos. El mecanismo de umbral escalonado queda en `stepFull` por si sirve.
+  - `horizonte` con tirón .032 era una textura pareja; con .06 y umbral 4.5 aparece el
+    rectángulo central y las barras se estiran. Quedó .06.
+  - Código de barras umbralizando la luminancia media a .5: bloques enteros blancos o negros
+    (dentro de un video las columnas son casi iguales). Leyendo el decimal de la media × 12 salen
+    barras finas que siguen el perfil de la imagen: exactamente un código de barras.
+  - Corte a la mitad con offset de 672 px: demasiado; quedó un bloque (448) en X y 224 en Y.
+  - Ruido binario en celdas de 8 px al 60 %: estática de TV. Quedó 14 px al 25 %.
+  - Envolvente de kick con la técnica original del warp: relieve de goma multicolor; con
+    `bandas` se lee como cortes rectos.
+- **Bugs que aparecieron:** `target` es palabra reservada en WGSL (la permutación de bloques no
+  compilaba); las cantidades con signo negativo (`cut`, `thirds`) se descartaban por un
+  `> 0.0` en el shader, por eso el corte "a veces no hacía nada"; un backtick dentro de un
+  template literal de WGSL rompía el módulo; los ids de los presets nuevos tenían que entrar en
+  el regex de `parameterChanged` para poder afinarse en vivo.
+- **Pendiente de Manuel:** el MCP de Ableton no conectó, así que qué clips de DRUM (ch1 n0/n2/n4)
+  y PERC (ch2 36–49) suenan durante 60–80 no se verificó: la tabla de percusión es un punto de
+  partida. Defaults del show (¿abrir en `ikeda` o en `original`?), y afinar los presets viéndolos
+  en la pared.
+- Pruebas: 80 tests Node (`fx.test.mjs` nuevo, migración v4, presets FULL originales intactos),
+  `check-parte2`, build; capturas de cada impulso a 40/160/460 ms y de los presets a 3 y 7 s.
+  Herramientas temporales `tools/tmp-fx-*.mjs` borradas al terminar. **En paralelo otro agente
+  estaba corrigiendo secuencias perdidas** (`dds-player.js`, `controller.js` render/fallback,
+  `show-midi.js`, `final-engine.js`): esta vuelta no tocó esas partes.
+
+### Corrección del mismo día: los presets del Milky completo se sacaron
+
+Manuel, mirando la pared: *"el milky final esta roto FIJATE EL ORGINAL DEL OTRO REPO DONDE LO
+SACASTE Q SE VEIA DSIINTO NOSE SI SON LOS PARAMETROS O Q NO LO HICSTE BIEN PERO SE VE UNA LINEA
+HORIZONTAL ENVEZ DEL EFECT COMPLETO ESE"*. Tenía razón, y el problema era conceptual, no de
+valores.
+
+Lo primero fue separar dos cosas que se estaban mezclando:
+
+- **FINAL (la tinta) NO estaba roto por esta vuelta.** Usa `stepFinal` de `final-engine.js`, una
+  rama aparte de `stepFull`; sus pases de dither pasan `a.y = 0` y no usa `seedFrag`, así que
+  ninguno de los dos shaders compartidos que toqué lo alcanza. Comprobado renderizándolo con la
+  extensión prendida y apagada: igual.
+- **Lo que sí estaba mal eran mis dos presets del Milky completo.** Comparados lado a lado con
+  los del patch en `performance-check/parte2-fx/final/`: FULL1 es una estrella simétrica que
+  estalla y `horizonte` era un campo plano de líneas horizontales con un rectángulo gris —
+  exactamente "una línea horizontal en vez del efecto completo"—; FULL3 es un degradado diagonal
+  con textura y `pixelFull` era un damero estático que no se movía. El Milky completo ocupa los
+  8 m de pared: es el peor lugar posible para un preset que no está a la altura.
+
+Qué se hizo:
+
+- Se **sacaron** `horizonte` y `pixelFull`, y con ellos `pixel` de los bloques, que usaba el
+  mismo grafo (dither por celdas de 8) y daba el mismo damero estático. El índice 2 de los
+  bloques vuelve a 2A.
+- El banco del **Milky completo es la identidad**: los cinco índices dan los presets del patch,
+  elija el banco que elija. Así no depende de un valor guardado en la sesión del navegador.
+- **Los dos bancos arrancan en `original`.** El banco nuevo (`trama`, `barras`, `reticula`, los
+  tres que sí ganaron la comparación) pasa a ser opcional. Los impulsos, que suman en vez de
+  reemplazar, quedaron encendidos: son lo único que cambia el show por defecto.
+- El registro bajó de 597 a 565 controles; referencia MIDI/OSC regenerada.
+
+- **Prueba dura que faltaba y ahora está**: A/B a nivel píxel de los nueve presets del patch
+  (1A, 3A, 2A, SPLASHA, FULL1, FULL3, FULL2, FULLSPLASH, FINAL). Por cada uno, `reset()` y
+  `step(120)` con `fx.enabled` en falso y en verdadero, comparando el hash FNV de la pantalla
+  entera. Los nueve dieron **hashes idénticos**. Eso cierra la duda de "no sé si son los
+  parámetros o que no lo hiciste bien": la extensión no altera el patch. Repetir este A/B si se
+  vuelve a tocar `stepFull`, `shaders.js` o `engine.trigger`.
+- **No se pudo comparar contra el repo de origen** (`H:\BACKUP\...\milky-webgpu`) porque ese
+  disco no estaba conectado. La comparación se hizo contra los presets del patch ya copiados en
+  `vendor/parte2`, que son los mismos archivos.
+- Lección para la próxima: un preset nuevo que **reemplaza** algo existente hay que compararlo
+  contra lo que reemplaza, en la misma corrida y a la misma escala, antes de darlo por bueno. En
+  la vuelta anterior miré mis presets solos y me parecieron correctos; al lado del original eran
+  claramente peores.

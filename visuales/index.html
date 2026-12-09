@@ -9,6 +9,10 @@
     #stage canvas { display: block; }
     #fps { position: absolute; top: 4px; left: 4px; font: 12px monospace; color: #0f0; pointer-events: none; z-index: 10; }
     #fatal { position: absolute; inset: 0; background: #000; color: #f55; font: 16px monospace; padding: 24px; white-space: pre-wrap; }
+    html.show-fullscreen { cursor: none; }
+    html.show-fullscreen #scenebar,
+    html.show-fullscreen #fps,
+    html.show-fullscreen #fluids-status { display: none !important; }
 
     /* Botonera de escenas: solo para probar. En la LED se apaga con S o abriendo con ?clean. */
     #scenebar {

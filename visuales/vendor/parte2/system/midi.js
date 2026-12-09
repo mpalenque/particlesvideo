@@ -184,28 +184,32 @@ export class MidiInput {
     for (const port of ports) {
       if (port.state === 'disconnected' || !this.enabledIds.has(port.id)) continue;
       active.add(port.id);
-      if (this.boundInputs.get(port.id)?.port === port && !(retryFailed && this.openErrors.has(port.id))) continue;
-      this._unbind(port.id);
+      const previous = this.boundInputs.get(port.id);
+      if (previous?.port === port && (previous.opening || !(retryFailed && (this.openErrors.has(port.id) || port.connection === 'closed')))) continue;
+      // Reopening the same port must not race an asynchronous close() against
+      // open(). Only close a replaced port object, not the one being retried.
+      this._unbind(port.id, { closePort: previous?.port !== port });
       const handler = (event) => {
         if (!this.enabledIds.has(port.id) || this.disposed) return;
         const msg = normalizeMidiMessage(event.data, { deviceId: port.id, deviceName: port.name || '',
           timestamp: event.receivedTime ?? event.timeStamp ?? now() });
         if (!msg) return;
-        this.received++; this.lastMessage = msg;
-        if (msg.kind === 'transport') this.onEvent('clock', this.clock.dispatch(msg));
-        this.onMessage(msg);
-        this.onEvent('message', msg);
-        this.publishStatus();
+        this._receiveMessage(msg);
       };
       if (port.addEventListener) port.addEventListener('midimessage', handler);
       else port.onmidimessage = handler;
-      this.boundInputs.set(port.id, { port, handler });
+      const binding = { port, handler, opening: true };
+      this.boundInputs.set(port.id, binding);
       this.openErrors.delete(port.id);
-      Promise.resolve(port.open?.()).then(() => {
+      binding.openTask = Promise.resolve().then(() => port.open?.()).then(() => {
         if (this.disposed || this.boundInputs.get(port.id)?.handler !== handler) return;
+        binding.opening = false;
         this.onDevices(this.listInputs()); this.publishStatus();
       }).catch(error => {
+        if (this.disposed || this.boundInputs.get(port.id) !== binding) return;
+        binding.opening = false;
         this.openErrors.set(port.id, error.message); this.publishStatus();
+        this.onDevices(this.listInputs());
         this.onEvent('error', { message: error.message, deviceId: port.id });
       });
     }
@@ -216,7 +220,15 @@ export class MidiInput {
     this.publishStatus();
     return inputs;
   }
-  _unbind(id) {
+  _receiveMessage(msg) {
+    this.received++; this.lastMessage = msg;
+    if (msg.kind === 'transport') this.onEvent('clock', this.clock.dispatch(msg));
+    this.onMessage(msg);
+    this.onEvent('message', msg);
+    this.publishStatus();
+    return true;
+  }
+  _unbind(id, { closePort = true } = {}) {
     const entry = this.boundInputs.get(id);
     if (!entry) return;
     if (entry.port.removeEventListener) entry.port.removeEventListener('midimessage', entry.handler);
@@ -225,7 +237,7 @@ export class MidiInput {
     this.openErrors.delete(id);
     // The mapper releases held gates on disconnect/disable, avoiding stuck notes.
     this.onMessage({ kind: 'device', action: 'disconnected', deviceId: id, timestamp: now() });
-    Promise.resolve(entry.port.close?.()).catch(() => {});
+    if (closePort) Promise.resolve().then(() => entry.port.close?.()).catch(() => {});
   }
   status() {
     const inputs = this.listInputs(), enabled = inputs.filter(port => port.enabled && port.state !== 'disconnected');

@@ -37,7 +37,8 @@ try {
     targets: new Set(system.mapper.list().map(r => r.target)).size }));
   assert.equal(report.defaultMappings.targets, report.initial.parameters);
   await page.evaluate(() => {
-    const row = system.mapper.list().find(r => r.id === 'web.cc.final.fx2');
+    const rows = system.mapper.list(), row = rows.find(r => r.id === 'web.cc.final.fx2');
+    row.enabled = true; system.mapper.setMappings(rows);
     system.dispatchMidi([0xb0 + row.source.channel - 1, row.source.cc, 127]);
   });
   assert.equal(await page.evaluate(() => system.params.get('final.fx2')), 1);

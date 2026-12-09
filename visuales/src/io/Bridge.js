@@ -29,8 +29,10 @@ export class Bridge {
       scenes: this.scenes.list(),
       mappings: this.mapper?.mappings ?? [],
       midiInputs: this.midi?.list() ?? [],
+      midiStatus: this.midi?.status() ?? null,
       currentScene: this.scenes.current,
-      osc: { connected: this.osc?.connected ?? false, udpPort: this.osc?.udpPort ?? 0 },
+      osc: { connected: this.osc?.connected ?? false, udpPort: this.osc?.udpPort ?? 0,
+        udpPorts: this.osc?.udpPorts ?? [] },
     };
   }
 
@@ -48,6 +50,7 @@ export class Bridge {
       case 'mappings': this.mapper?.setMappings(m.mappings); this.mapper?.save(); break;
       case 'learn': this.ctx.parte2?.system?.mapper.cancelLearn(); this.mapper?.learn(m.rowId); break;
       case 'midiInputs': this.midi?.setEnabled(m.enabledIds); break;
+      case 'connectMidi': void this.midi?.reconnect(); break;
       case 'oscPort': this.osc?.setPort(m.port); break;
       case 'fakeMidi': if (this.ctx.input) this.ctx.input.dispatch(m.msg); else this.mapper?.dispatch(m.msg); this.midiActivity(m.msg, true); break;
       case 'save': this.mapper?.save(); break;
@@ -68,6 +71,7 @@ export class Bridge {
 
   oscStatus(status) { this.post({ t: 'oscStatus', ...status }); }
   midiInputs(list) { this.post({ t: 'midiInputs', midiInputs: list }); }
+  midiStatus(status) { this.post({ t: 'midiStatus', status }); }
 
   // Lo llama el Engine al final de cada frame.
   tick(engine) {

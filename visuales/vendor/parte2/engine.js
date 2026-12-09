@@ -142,6 +142,14 @@ export class MilkyEngine {
       if (type === 'seed') state.manualSeed = true;
       if (id === 'final' && type === 'seed') { state.inkTime = 0; this.settings.final.inkProgress = null; this.settings.final.button = true; }
       if (id === 'final' && type === 'kick') { state.narrow = !state.narrow; state.ringExtra = this.random(state) > 0.5; }
+      // Banco ikeda (stepFull restaura las direcciones fijas cada frame, así que los eventos de 3a
+      // no le llegan): el kick invierte el sentido del tirón principal y la snare lo pasa a
+      // columnas hasta la snare siguiente. Deterministas, sin PRNG.
+      if (state.p.ikeda) {
+        if (state.p.kickFlipX && type === 'kick') state.flipX = (state.flipX ?? 1) * -1;
+        if (state.p.snareColumns && type === 'snare') state.columns = !state.columns;
+        continue;
+      }
       if ((state.p.graph || id) === '3a' && type === 'snare') { const v = [-0.05, 2, -2][Math.floor(this.random(state) * 4) % 3]; state.direction = [v, v]; }
       if ((state.p.graph || id) === '3a' && type === 'kick') state.secondaryDirection = [[0, 0], [0, 1], [1, 0]][Math.floor(this.random(state) * 4) % 3];
     }

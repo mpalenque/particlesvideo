@@ -1,4 +1,5 @@
 import { PRESETS } from '../presets.js';
+import { IMPULSES } from './fx.js';
 
 const specs = [];
 const def = (id, label, type, value, min = 0, max = 1, step = .01, group = 'Sistema', options) => {
@@ -29,10 +30,8 @@ def('milky.full.bypass', 'Bypass Milky full', 'bool', false, 0, 1, 1, 'Mezcla');
 def('milky.autoSeed', 'Semillas automáticas', 'bool', true, 0, 1, 1, 'Mezcla');
 def('milky.warp', 'Multiplicador deformación', 'float', 1, 0, 2, .01, 'Mezcla');
 def('milky.detail', 'Multiplicador detalle', 'float', 1, 0, 2, .01, 'Mezcla');
-// TEMPORARY: while 56 of the 68 catalog clips are missing on this machine, a
-// selected clip without complete media plays a deterministic substitute
-// (playable[index % playable.length]) instead of leaving the deck black.
-def('media.fallback', 'Sustituir secuencias DDS faltantes (temporal)', 'bool', true, 0, 1, 1, 'Medios');
+  // Keep the requested index; missing or failed media plays a real substitute.
+  def('media.fallback', 'Sustituir secuencias DDS faltantes', 'bool', true, 0, 1, 1, 'Medios');
 def('ink.enabled', 'INK dripping', 'bool', false, 0, 1, 1, 'Tinta / INK');
 def('ink.opacity', 'Opacidad INK', 'float', 1, 0, 1, .01, 'Tinta / INK');
 def('ink.attack', 'Ataque de tinta (s)', 'float', 15, .05, 60, .01, 'Tinta / INK');
@@ -63,7 +62,8 @@ for (const [id, index] of [['player.full', 0], ...Array.from({ length: 6 }, (_, 
 const final = (key, label, type, value, min = 0, max = 1, step = .01) => def(`final.${key}`, label, type, value, min, max, step, 'Milky FINAL');
 final('fx1', 'FX1 · deriva X / anillo', 'float', 0);
 final('fx2', 'FX2 · deriva Y / profundidad', 'float', 0);
-final('fx4', 'FX4 · desplazamiento final', 'float', 0);
+final('fx4', 'Ripple · líneas onduladas', 'float', 0);
+final('autoFx', 'Movimiento automático', 'bool', true);
 final('button', 'BOTON · feedback activo', 'bool', true);
 final('loop', 'Repetir tinta', 'bool', true);
 final('flash', 'Contraste pulsante', 'bool', true);
@@ -104,12 +104,57 @@ for (const preset of PRESETS.filter(p => p.id !== 'final')) {
 }
 for (const event of ['kickWarp', 'snareHeld']) def(`events.${event}`, event, 'bool', false, 0, 1, 1, 'Eventos MIDI').transient = true;
 
+// ---- Extensión web 2026-09-09: bancos Milky, desplazamiento por Milky e impulsos (ver PLAN-PARTE2-FX.md).
+// Todo cuelga de fx.enabled: en falso el render es el original, banco original incluido.
+def('fx.enabled', 'IMPULSOS Y BANCOS · maestro', 'bool', true, 0, 1, 1, 'Impulsos');
+def('fx.intensity', 'Intensidad general', 'float', 1, 0, 1, .01, 'Impulsos');
+def('fx.mono', 'Monocromo durante el impulso', 'float', 0, 0, 1, .01, 'Impulsos');
+// Apagado: el bloque en negro cuelga del 808 (ch1 n4) y de PERC; el deep dark kick queda como
+// reloj y envolvente de deformación. Si se prende, cada 4 = una vez por compás.
+def('fx.pulse.mute', 'Kick → bloque en negro', 'bool', false, 0, 1, 1, 'Impulsos');
+def('fx.pulse.every', 'Kick → un bloque cada N kicks', 'int', 4, 1, 16, 1, 'Impulsos');
+// Tempo de referencia de impulsos y presets a la negra. El set va a 180; `transport.bpm`
+// (120 por defecto) sólo se sigue si el reloj MIDI está activo.
+def('fx.bpm', 'Tempo de referencia (BPM)', 'float', 180, 40, 300, .1, 'Impulsos');
+def('fx.pulse.warp', 'Kick → envolvente de deformación', 'bool', true, 0, 1, 1, 'Impulsos');
+for (const impulse of IMPULSES) {
+  const group = 'Impulsos';
+  def(`fx.${impulse.id}.enabled`, `${impulse.label} · activo`, 'bool', impulse.on !== false, 0, 1, 1, group);
+  def(`fx.${impulse.id}.amount`, `${impulse.label} · cantidad`, 'float', impulse.amount ?? 1, 0, 1, .01, group);
+  def(`fx.${impulse.id}.hold`, `${impulse.label} · sostén (s)`, 'float', impulse.hold, 0, 2, .001, group);
+  def(`fx.${impulse.id}.release`, `${impulse.label} · caída (s)`, 'float', impulse.release, 0, 2, .001, group);
+}
+def('fx.warp.enabled', 'Deformación por kick · activa', 'bool', true, 0, 1, 1, 'Deformación Milky');
+def('fx.warp.amount', 'Deformación por kick · cantidad', 'float', .25, 0, 1, .01, 'Deformación Milky');
+def('fx.warp.hold', 'Deformación por kick · sostén (s)', 'float', .083, 0, 2, .001, 'Deformación Milky');
+def('fx.warp.release', 'Deformación por kick · caída (s)', 'float', .25, 0, 2, .001, 'Deformación Milky');
+// La envolvente del kick usa su propia técnica: por bandas (cortes rectos) en vez del relieve
+// de goma del warp original, que sigue siendo el del gate de 65–68 (`warp.technique`).
+def('fx.warp.technique', 'Deformación por kick · técnica', 'enum', 'bandas', 0, 1, 1, 'Deformación Milky', ['original', 'uv', 'bandas', 'binario']);
+def('warp.technique', 'Técnica de deformación', 'enum', 'original', 0, 1, 1, 'Deformación Milky', ['original', 'uv', 'bandas', 'binario']);
+def('warp.bands', 'Bandas (técnica bandas)', 'int', 24, 2, 252, 1, 'Deformación Milky');
+def('warp.control', 'Mapa de control', 'enum', 'fullMilky', 0, 1, 1, 'Deformación Milky', ['fullMilky', 'bloques', 'video']);
+// Los dos bancos arrancan en `original` (2026-09-09, después de que Manuel viera la pared):
+// el banco nuevo es OPCIONAL. Los dos presets FULL del banco ikeda quedaron peores que los
+// del patch —`horizonte` es un campo plano de líneas horizontales y `pixelFull` un damero
+// que no se mueve— al lado de la estrella simétrica de FULL1 y del degradado de FULL3, y el
+// Milky completo ocupa la pared entera. Los impulsos, que suman en vez de reemplazar, siguen
+// encendidos. Comparación en performance-check/parte2-fx/final/.
+def('milky.bank', 'Banco Milky de los bloques', 'enum', 'original', 0, 1, 1, 'Milky · bancos', ['original', 'ikeda']);
+def('milky.fullBank', 'Banco Milky completo', 'enum', 'original', 0, 1, 1, 'Milky · bancos', ['original', 'ikeda']);
+def('milky.warm', 'Precalentar los presets del banco', 'bool', true, 0, 1, 1, 'Milky · bancos');
+def('milky.bankRotate', 'Alternar banco', 'enum', 'off', 0, 1, 1, 'Milky · bancos', ['off', 'cue']);
+
 export const ACTIONS = [
   ['scene.goto', 'Ir a escena'], ['kick', 'Kick'], ['kick1', 'Kick 1 · señal publicada'], ['snare', 'Snare'], ['percussion', 'Percusión · señal publicada'],
   ['ink.trigger', 'Disparar INK'], ['final.explode', 'Disparar explosión'], ['milky.seed', 'Inyectar semilla'],
   ['transport.start', 'Start'], ['transport.continue', 'Continue'], ['transport.stop', 'Stop'], ['transport.reset', 'Reiniciar todo'],
   ['transport.position', 'Posición MIDI (pulsos)'],
   ['output.blackoutToggle', 'Alternar blackout'],
+  ['quilombo.note', 'QUILOMBO · nota de imagen y efecto'],
+  // Impulsos (extensión web): cada uno recibe además su nota pública en el canal 16.
+  ['fx.pulse', 'Impulso · pulso de kick'], ['fx.perc', 'Impulso · percusión (por nota)'], ['fx.release', 'Impulso · soltar todo'],
+  ...IMPULSES.map(impulse => [`fx.${impulse.id}`, `Impulso · ${impulse.label}`]),
 ].map(([id, label]) => ({ id, label, type: 'action', isAction: true, group: 'Acciones' }));
 export const PARAMETER_DEFINITIONS = specs;
 

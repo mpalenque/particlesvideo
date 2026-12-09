@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-`npm ci` instala Visuales y, mediante `postinstall`, `vendor/radiance` desde su lockfile. `npm start` levanta Vite y el bridge OSC. Por separado: `npm run dev` y `npm run osc`.
+`npm ci` instala Visuales y, mediante `postinstall`, `vendor/radiance` desde su lockfile. `npm start` levanta Vite y el bridge OSC/MIDI, y reintenta cada 2 s cualquier proceso que termine con error, sin apagar el otro. Vite exige el puerto 5173: no cambia silenciosamente la URL si está ocupado. Por separado, sin esa supervisión externa: `npm run dev` y `npm run osc`.
 
 Para servir el build en el mismo puerto habitual:
 
@@ -28,31 +28,90 @@ Si se usa OSC con preview, ejecutar también `npm run osc`. Mantener una sola in
 | Escenas, mapeos y Learn | `http://localhost:5173/editor.html` |
 | Timeline Fluids | `http://localhost:5173/fluids.html` |
 | Mezclador Parte 2 | Pestaña Parte 2 de `editor.html`, o `http://localhost:5173/parte2.html` |
-| OSC de entrada | UDP 9000 por defecto |
+| OSC principal editable | UDP 9000 por defecto |
 | OSC histórico de Parte 2 | UDP 1002, en el mismo bridge |
+| OSC de Ableton | UDP 2346, entrada adicional permanente del mismo bridge |
 | Bridge al navegador | `ws://localhost:8081` por defecto |
 
-El puerto UDP se puede cambiar desde el editor y se conserva en `vis.oscPort`. El proceso Node también admite `OSC_PORT` y `WS_PORT`; cambiar WebSocket requiere que `OscClient` apunte al mismo puerto. El bus entre las ventanas del mismo origen se llama `vis-bus`.
+El puerto UDP principal se puede cambiar desde el editor y se conserva en `vis.oscPort`. Ese cambio mantiene abiertas las entradas adicionales de Parte 2 y Ableton (1002 y 2346 por defecto). El proceso Node admite `OSC_PORT`, `PARTE2_OSC_PORT`, `ABLETON_OSC_PORT` y `WS_PORT`; `PARTE2_OSC_PORT=0` o `ABLETON_OSC_PORT=0` desactiva la entrada adicional correspondiente. Cambiar WebSocket requiere que `OscClient` apunte al mismo puerto. El bus entre las ventanas del mismo origen se llama `vis-bus`.
+
+El estado OSC del editor principal y de Parte 2 enumera los **puertos realmente abiertos**. «Bridge conectado · sin puertos OSC confirmados» indica que el WebSocket está conectado pero todavía no hay un receptor UDP confirmado; la conexión por sí sola no demuestra recepción desde Ableton. Al desconectarse se borra la lista. Cambiar una variable de entorno requiere reiniciar el bridge.
+
+## Pantalla completa y conexión MIDI
+
+En la **salida**, **F** entra en pantalla completa mostrando sólo el contenido de Parte 1, Fluids o Parte 2: se ocultan la botonera inferior, los FPS, el estado de Fluids y el cursor. **Escape** sale; F también permite salir. Al salir se recupera la visibilidad anterior de los controles. **I** muestra/oculta los FPS; S conserva su función de ocultar el menú. Los atajos no actúan mientras se escribe en un campo del editor.
+
+MIDI se inicia automáticamente sin bloquear el render por un permiso pendiente. En Chrome hay que aceptar el permiso MIDI de `http://localhost:5173` si lo solicita. La salida distingue **MIDI abierto · sin mensajes** de **MIDI · N mensajes**; abrir el puerto no demuestra que estén llegando notas. El editor también muestra el contador real. **Reconectar MIDI**, en el editor o en el botón de la salida, cierra y vuelve a abrir las entradas seleccionadas incluso si el driver afirma que siguen abiertas. Espera el cierre antes de abrir y libera las notas sostenidas; conserva la selección y no duplica listeners.
+
+En Windows, `npm start` arranca también `tools/windows-midi-bridge.py`: lee las entradas MIDI nativas y entrega mensajes ordenados por una tubería al proceso Node y de ahí por WebSocket al navegador. No usa UDP 1003 ni acepta inyección MIDI por ese puerto. `MIDI_BRIDGE_PORT` dejó de usarse; `MIDI_BRIDGE=0` permite desactivar el receptor nativo para diagnóstico y `PYTHON` permite indicar otro ejecutable Python.
+
+El navegador prioriza la entrada nativa sólo para los puertos abiertos correctamente y habilitados por el usuario; los restantes siguen por Web MIDI. La selección manual se aplica a ambas vías. Cada mensaje aceptado se cuenta una sola vez. El relay publica su estado cada 1 s, sin depender de que suenen notas. Node invalida el estado inmediatamente al morir el proceso, o tras 5 s sin ese estado si queda bloqueado; después reintenta a los 2 s. El navegador supervisa además la conexión WebSocket con ping/pong y vuelve a conectarse. Al cambiar de proceso, desconectar o deshabilitar una entrada, se liberan sus notas sostenidas en ambos mappers.
+
+**Reconectar MIDI** ahora pide además la reapertura del receptor nativo. No envía MIDI ni modifica Ableton. Estos mecanismos recuperan fallas detectables: no garantizan conservar notas emitidas durante una caída, ni detectar por sí solos un driver que sigue afirmando estar abierto pero deja de entregar mensajes. Una pausa musical no se considera una falla. [Auditoría y pruebas reproducibles del 9/9](AUDITORIA-MIDI-2026-09-09.md).
+
+La salida selecciona y distribuye los mensajes a los tres motores; el editor no abre entradas. Web MIDI reintenta puertos fallidos/cerrados cada **3 s**, al recuperar el foco y ante avisos del sistema. El receptor Windows revisa sus entradas cada **1 s**, reintenta aperturas fallidas y conserva los handles sanos cuando aparecen o desaparecen otros puertos.
+
+`vis.midiInputs` guarda ahora nombres además de IDs. Así una selección sobrevive si Windows cambia el ID al reconectar o reiniciar. La selección antigua de IDs se migra al encontrar sus puertos; si todos esos IDs vencieron, sólo se intenta recuperar el puerto conocido del show **RTX3090 (Port 2)** o **RTX3090**. En esta máquina Chrome publica la entrada como **RTX3090**, mientras la salida de Ableton se llama **RTX3090 (Port 2)**. Una selección manual vacía permanece desactivada; al no existir selección guardada, los puertos se habilitan automáticamente como antes. No se cambian las rutas MIDI del set de Ableton.
+
+Verificación del 9/9: seis regresiones nuevas de MIDI y los 18 tests existentes de puertos/router aprobados; **13 comprobaciones Chrome en desarrollo y las mismas 13 en producción** de fullscreen, permisos, recuperación y editor, además de apertura real de **RTX3090** y **loopMIDI Port**, ambos con conexión abierta y escuchando. Build aprobado. Reportes locales en `performance-check/fullscreen-midi/`. Comandos: `npm.cmd run test:midi`, `node tools/check-fullscreen-midi.mjs`, `node tools/check-fullscreen-midi.mjs --production` y `node tools/check-fullscreen-midi.mjs --physical` (este último abre entradas MIDI reales, sin enviar mensajes).
+
+Revisión posterior del 9/9 por falta de recepción durante el ensayo: el botón anterior sólo repetía `init()`, que dejaba intacto un puerto reportado como abierto. Se agregó la reapertura explícita y se publica el contador de mensajes con actualización limitada para el editor. Los 26 tests de MIDI aprueban, incluidos cierre asíncrono, selección preservada, ausencia de carreras con el supervisor y contador. La ruta completa relay local → WebSocket → escena 2 aprueba con `npm.cmd run check:native-midi`; el relay nativo observó las notas reales que llegan a `loopMIDI Port` durante el ensayo. No se cambiaron las rutas ni los clips del set.
 
 ## Parte 2 integrada y medios del disco rápido
+
+**Milky FINAL:** en Parte 2 → Efectos → Milky FINAL están **Disparar explosión**, **FX1** (deriva X/anillo), **FX2** (deriva Y/profundidad), **FX4** (desplazamiento final), BOTON, ataque y feedback. `Restaurar encuadre completo` devuelve posición, tamaño y rotación de la capa FULL al encuadre LED. El estado muestra el preset real y el porcentaje de altura; debe ser 100 % para ocupar la pared. El shader y la rampa de tinta siguen siendo los del port original.
+
+**Estado temporal pedido después por Manuel:** FINAL abierto al 100 %, BOTON/tinta automática/loop activos y las otras capas ocultas para verlo solo. Los gates originales `vvvv.button`, `vvvv.full.milky.gate` y el selector `vvvv.full.milky.preset` están deshabilitados intencionalmente hasta que Manuel decida mapearlos. No restaurarlos automáticamente.
+
+**CC automáticos, corregido el 9/9:** las asignaciones de `parte2-public-v1` / «Ampliación web» quedan deshabilitadas hasta habilitar cada fila o usar **M / Learn**. Un CC del show había reducido la altura de FINAL a 14 px. Las filas aprendidas y las elecciones explícitas se conservan; notas/OSC de vvvv e impulsos musicales siguen habilitados. El CSV incluye la columna `habilitado`. [Diagnóstico y validación de FINAL](integracion-parte2/MILKY-FINAL-2026-09-09.md).
 
 `npm start` sirve las tres partes del show. En `editor.html`, la pestaña **Parte 2** abre el mezclador completo: siete players DDS, Milky A/FULL, FINAL, INK, máscaras, warp, mapeos, Learn y sesiones. El botón de salida abre la misma ventana `vis-salida`. El panel remoto no genera otra imagen ni abre entradas MIDI.
 
 Las secuencias reales se leen directamente de **`E:\PARTE2-MEDIA\dds`, `dds2`, `resize` e `ink`**. No copiarlas a `public`, `vendor` o `dist`. El overlay pequeño sí está incluido en `vendor/parte2`. Las raíces están en `config/parte2-media.example.json`; para otra máquina, copiar ese JSON como `config/parte2-media.local.json` y ajustar las rutas. Alternativamente usar `PARTE2_DDS_ROOT` (varias raíces separadas por `;`), `PARTE2_INK_ROOT` y `PARTE2_OVERLAY`. Son **50,19 GB en 48.104 archivos** y viven en un solo disco: el respaldo fuera de GitHub, con manifiesto de hashes, está en [RESPALDO-MEDIOS.md](integracion-parte2/RESPALDO-MEDIOS.md) (`tools/backup-parte2-media.mjs`).
 
-El repositorio incluye `placeholder/parte2/`: un frame real de cada una de las 63 secuencias DDS disponibles y el primer frame DDS/JPG de INK. Si no existe el disco de medios, el servicio los toma automáticamente y repite el frame de cada clip para probar selección, composición, MIDI y render. El panel los marca **Placeholder (1 frame)**; no equivalen a la reproducción ni al rendimiento del show. Las cinco secuencias que no existían en el material de origen (63–67) siguen figurando como faltantes.
+El repositorio incluye `placeholder/parte2/`: un frame real de cada una de las 63 secuencias DDS disponibles al integrar y el primer frame DDS/JPG de INK. **Desde el 9/9 los placeholders están desactivados por defecto**, tanto para DDS como para FINAL/INK. Sólo para ensayar sin medios, iniciar con `PARTE2_PLACEHOLDERS=1` o `allowPlaceholders: true` en la configuración local. El panel los marca **Placeholder (1 frame)**; no equivalen a la reproducción ni al rendimiento del show. El 9/9 se incorporaron los MP4 nuevos de bosque e incendio como DDS completos, clips 64 y 63. Siguen faltando 65–67: LOMBRIZ0, capulloalien0 y mariposa.
 
-El servicio `/parte2/api/catalog` informa los clips completos, faltantes y su carpeta de origen. Actualmente resuelve 63 de 68 clips; los cinco faltantes conservan el sustituto señalado por el port. Remap permite seleccionar sólo raíces configuradas y sus descendientes, sin mover archivos. DDS e INK se sirven con `Cache-Control: no-store` y se solicitan sin caché de disco; la caché del reproductor sigue acotada en memoria/GPU.
+Al entrar al show MIDI se activa `media.fallback`: si falta el clip solicitado por nota/velocity, o falla una lectura, se reproduce otra secuencia completa. El parámetro y la sesión conservan el clip pedido; el deck indica el sustituto. El último cuadro queda visible durante la carga. Un clip con error de lectura queda excluido del respaldo hasta volver a escanear el catálogo. **Después de agregar las secuencias faltantes a E:**, en Parte 2 → Medios elegir una raíz del show, dejar el selector de clip en catálogo completo y pulsar **Examinar y asignar carpeta**. Eso relee las raíces conocidas, limpia los fallos de lectura y vuelve a los clips originales recuperados.
 
-**Cues MIDI:** canal 10, notas **60–80**, incluida la 72, seleccionan Parte 2; 1–29 regresan al principal. Se usan las entradas MIDI habilitadas en el editor principal; el set consultado usa RTX3090 (Port 2), ch10 para `scene` y ch13 para `VIDS`. No se impone un puerto loopMIDI. Los mapeos originales de Parte 2 mantienen sus fórmulas de velocidad, compuertas y colas, y pueden aprenderse desde su pestaña. Repetir un cue de Parte 2 mantiene el tiempo; reset es explícito. El cue 49 todavía no tiene contenido identificado.
+El servicio `/parte2/api/catalog` informa los clips completos, faltantes y su carpeta de origen. Actualmente resuelve **65 de 68 clips**, con 42.978 frames disponibles; los tres faltantes conservan el sustituto señalado por el port. Remap permite seleccionar sólo raíces configuradas y sus descendientes, sin mover archivos. DDS e INK se sirven con `Cache-Control: no-store` y se solicitan sin caché de disco; la caché del reproductor sigue acotada en memoria/GPU.
 
-El bridge recibe también UDP1002 para `/fx1`, `/fx2` y `/fx4`, sin sustituir el puerto principal. `PARTE2_OSC_PORT` cambia ese segundo puerto; `0` lo desactiva. Si coincide con el principal se usa un solo receptor. Ambos llegan por WebSocket8081 y el router dirige los controles artísticos a la parte activa.
+**Bosque/incendio — corrección vigente del 9/9:** los clips de `scene` (pista 31) mantienen **BOSQUE → 81/ch10**, slot 62, e **incendio → 82/ch10**, slot 65 (filas 63 y 66 desde uno). **BOSQUE 81** abre el clip DDS 64 desde cero y lo mantiene fijo en loop; VIDS no lo selecciona ni lo apaga. **INCENDIO 82** sigue **VIDS ch13 nota 12**: Note On abre la capa de video completo y elige su secuencia por velocity; Note Off la cierra. Velocity **119 selecciona incendio**, **120/121 bosque** y las demás conservan `floor(velocity / 127 × 68) % 68`. La capa abierta tiene brillo 1; los videos son mudos y los efectos MIDI/OSC siguen activos. Los huecos de nota 12 apagan esa capa, sin imponer un apagón a las demás franjas o efectos. El loop existente de **VIDS, pista 30, slot 65**, tiene 16 beats y 89 notas; se conserva su alternancia, incluidas las pausas de nota 12 en beats 4–4,5, 5–6 y 13,5–14. La única nota 82 de `scene` selecciona el cue; el patrón de VIDS ya contiene la ejecución musical. **La regla anterior «81 y 82 ignoran VIDS» queda reemplazada: sólo se aplica a 81.** [Contrato vigente, medios e historial de pruebas](integracion-parte2/BOSQUE-INCENDIO-2026-09-09.md#corrección-vigente-incendio-82-sigue-las-notas-de-vids).
+
+Los medios DDS 64/63 conservan sus ciclos de 12 s / 7,367 s. Los 583 DDS nuevos agregan 608.376.824 bytes al inventario anterior; las copias de respaldo previas no los incluyen. **Verificación vigente:** 102/102 tests de Parte 2, build y **30/30 comprobaciones Chrome/WebGPU en desarrollo y otras 30/30 en producción** con `node tools/check-parte2-named-videos.mjs` (añadir `--production` para producción). Se verificaron las selecciones por velocity, cierre con Note Off, huecos negros cuando no hay otras capas, franjas que llenan esos huecos, efectos, silencio y restauración de los controles al salir del cue. El lanzamiento real de `scene` y `VIDS` mediante Ableton MCP también confirmó alternancia y compuertas en la salida Manuel, sin cambiar notas. Los resultados anteriores de 16/16 son históricos. Evidencia vigente: `performance-check/parte2-bosque-incendio/rhythm.json`, `rhythm-production.json` y `live-rhythm-summary.json`.
+
+**QUILOMBO:** fila visible 73 de Ableton, slot 72, con cue dedicado **83/ch10**. Usa las notas escritas de VIDS ch13/22 y BEAM ch11 para abrir imágenes, Milky y efectos sobre una base Milky visible. Los nuevos mapeos se limitan a QUILOMBO y sus ajustes se restauran al salir. [Contrato, notas y verificación](integracion-parte2/QUILOMBO-2026-09-09.md).
+
+**Cues MIDI:** canal 10, notas **60–83**, incluidas 72, 81 BOSQUE, 82 INCENDIO y 83 QUILOMBO, seleccionan Parte 2; 1–29 regresan al principal. Se usan las entradas MIDI habilitadas en el editor principal; el set consultado usa RTX3090 (Port 2), ch10 para `scene` y ch13 para `VIDS`. No se impone un puerto loopMIDI. Los mapeos originales de Parte 2 mantienen sus fórmulas de velocidad, compuertas y colas, salvo el video completo fijo de BOSQUE 81; INCENDIO 82 recibe nuevamente las selecciones y compuertas de VIDS. Los mapeos pueden aprenderse desde su pestaña. Repetir un cue de Parte 2 mantiene el tiempo; reset es explícito. El cue 49 todavía no tiene contenido identificado.
+
+El bridge recibe UDP1002 para los controles históricos `/fx1`, `/fx2` y `/fx4`, y **UDP2346 para los controles enviados por Ableton**, incluidos `/1` y `/3`, además del principal editable. Las direcciones OSC se conservan al pasar por cualquiera de las entradas; el router dirige los controles artísticos a la parte activa. Todos llegan por WebSocket8081. Si dos entradas coinciden en puerto se usa un solo socket y cada paquete se entrega una sola vez; convertir 1002 o 2346 en el principal, o cambiar luego a otro, conserva sus receptores adicionales.
 
 Parte 2 guarda `parte2.session.v1` y `parte2.mappings` en el origen del principal. Sus ajustes no pisan `vis.settings`, `vis.mappings` ni el documento Fluids. Para traer una sesión editada en la web anterior, exportar allí e importar el JSON desde Parte 2: copiar el código no transporta el almacenamiento del navegador. El panel también ofrece snapshots y exportación de mapeos JSON/CSV.
 
 Para producción: `npm run build` y `npm run preview` (más `npm run osc` si se usa OSC). El preview incluye el servicio de E:; publicar solamente `dist/` en un servidor estático no lo incluye. No ejecutar el servidor histórico de Parte 2 en el puerto 8787.
 
 Pruebas: `npm run test:parte2`, `npm run check:parte2:osc` y `npm run check:parte2`. El ensayo sostenido es `node tools/check-parte2.mjs --resize --seconds=600`; ejecutar las pruebas GPU de a una. Usan MIDI simulado, un perfil temporal que se elimina al terminar y medios externos de sólo lectura. [Resultados y límites](integracion-parte2/VALIDACION.md).
+
+## Impulsos y bancos Milky de Parte 2 (extensión web, 2026-09-09)
+
+Grupos **Impulsos**, **Milky · bancos** y **Deformación Milky** de la pestaña Parte 2 (o `parte2.fx.*`, `parte2.milky.bank*`, `parte2.warp.*` desde el editor principal). Propuesta completa, tablas de notas y cómo probarlo: [PLAN-PARTE2-FX.md](../../../PLAN-PARTE2-FX.md).
+
+| Control | Qué hace |
+|---|---|
+| `fx.enabled` | **Maestro.** En falso el render es el anterior a la extensión: sin pasadas nuevas, banco `original`, sin precalentado, warp como era. |
+| `milky.bank` | **`original` por defecto**; en `ikeda` los bloques usan `trama`, `barras` y `reticula` (el índice 2 sigue siendo 2A). El índice que elige la velocity no cambia; cambia a qué preset apunta. |
+| `milky.fullBank` | **`original` por defecto**, y el Milky completo **no tiene reemplazo en ningún índice**: los dos presets FULL nuevos se sacaron el 9/9 por quedar peores que los del patch en la pared (§ Plan 2.1.1). El selector queda para un FULL nuevo que gane la comparación. |
+| `milky.warm` | Los presets del banco corren siempre en 60–80 para que al abrir el gate ya tengan textura. |
+| `milky.bankRotate` | `cue` alterna original/ikeda con cada cue de escena. |
+| `fx.bpm` | Tempo de referencia (180) para los pulsos y saltos "a la negra"; con `transport.sync = midi` manda el reloj MIDI. |
+| `fx.<id>.enabled/amount/hold/release` | Un juego por impulso (`cut`, `slices`, `thirds`, `tear`, `threshold`, `mosaic`, `mute`, `neg`, `freeze`, `barcode`, `noise`, `permute`). `neg` y `permute` arrancan apagados. |
+| `fx.pulse.*`, `fx.warp.*` | Qué hace el deep dark kick: envolvente de deformación (técnica propia, `bandas`) y, opcional, un bloque en negro cada N kicks. |
+| `warp.technique`, `warp.bands`, `warp.control` | Técnica y mapa de control del warp del gate de 65–68 (`original` = como era). |
+
+Notas por defecto: ch1 n0 → `fx.pulse`; ch1 n2 → `fx.tear`; ch1 n4 → `fx.mute`; ch2 36–53 → tabla `fx.perc`; ch7 1–6 → congelar el bloque mientras se sostiene. Las dos filas nuevas de ch1 (n2, n4) y las notas públicas del canal 16 para cada acción `fx.*` llegan a una tabla guardada por la migración **v4** de mapeos, sólo si la tabla conserva el perfil público; una tabla vaciada a mano se respeta. `/fx3` sigue sin consumidor: se aprende con Learn si se quiere.
+
+Pruebas: `node --test vendor/parte2/system/*.test.mjs tools/parte2.test.mjs` (80, incluye `fx.test.mjs`) y `npm run check:parte2`. Capturas de verificación en `performance-check/parte2-fx/` (no versionadas).
+
+Al tocar `stepFull`, `shaders.js` o `engine.trigger` conviene repetir el A/B a nivel píxel de los nueve presets del patch: por cada preset, `system.reset()` y `system.step(120)` con `fx.enabled` en falso y en verdadero, comparando el hash de `system.readback()`. El 9/9 los nueve dieron píxeles idénticos, FINAL incluido; ese es el control de que la extensión no altera el patch.
 
 ## Ableton y MIDI
 

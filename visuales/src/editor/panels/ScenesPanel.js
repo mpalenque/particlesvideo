@@ -11,6 +11,7 @@ export class ScenesPanel {
   }
 
   init() {
+    document.getElementById('midi-reconnect').onclick = () => this.bus.post({ t: 'connectMidi' });
     this.portEl.addEventListener('change', () => {
       this.bus.post({ t: 'oscPort', port: Number(this.portEl.value) });
     });
@@ -40,17 +41,31 @@ export class ScenesPanel {
         const ids = this.state.midiInputs.filter((i) => (i.id === input.id ? cb.checked : i.enabled)).map((i) => i.id);
         this.bus.post({ t: 'midiInputs', enabledIds: ids });
       };
-      label.append(cb, document.createTextNode(input.name));
+      label.append(cb, document.createTextNode(`${input.name} · ${input.listening ? 'conectado' : input.error || (input.enabled ? 'esperando conexión' : 'desactivado')}`));
       this.midiEl.appendChild(label);
     }
 
-    const { connected, udpPort } = this.state.osc;
-    this.oscEl.innerHTML = connected
-      ? `<span class="online">bridge conectado</span>`
-      : `<span class="offline">bridge desconectado (npm run osc)</span>`;
+    const { connected, udpPort, udpPorts } = this.state.osc;
+    const ports = udpPorts ?? (udpPort ? [udpPort] : []);
+    const oscStatus = document.createElement('span');
+    oscStatus.className = connected ? 'online' : 'offline';
+    oscStatus.textContent = !connected ? 'bridge desconectado (npm run osc)'
+      : ports.length ? `OSC conectado · UDP ${ports.join(', ')}` : 'Bridge conectado · sin puertos OSC confirmados';
+    this.oscEl.replaceChildren(oscStatus);
     if (document.activeElement !== this.portEl) this.portEl.value = udpPort;
 
-    this.renderStats();
+    this.renderMidiStatus(); this.renderStats();
+  }
+
+  renderMidiStatus() {
+    const status = this.state.midiStatus;
+    const el = document.getElementById('midi-status');
+    if (!el || !status) return;
+    const labels = { listening: `MIDI conectado · ${status.received || 0} mensajes recibidos`, requesting: 'Aceptá el permiso MIDI en la ventana de salida.',
+      error: 'No se pudo conectar MIDI', connecting: 'Conectando…', missing: 'Esperando el puerto MIDI…',
+      disabled: 'Entradas MIDI desactivadas', idle: 'MIDI sin conectar' };
+    el.textContent = `${labels[status.state] || status.state}${status.error ? `: ${status.error}` : ''}`;
+    el.className = status.state === 'listening' ? 'online' : 'offline';
   }
 
   renderStats() {

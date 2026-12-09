@@ -108,28 +108,46 @@ export function stepFull(engine, state, dt) {
   const next = state.history[nextIndex];
   const previousDisplace = state.displacementHistory[state.index], currentDisplace = state.displacementHistory[nextIndex];
   const w = state.seed.width, h = state.seed.height;
-  const period = Math.max(.000001, p.seedPulsePeriod || 1);
+  // Los presets del banco nuevo pueden atar el pulso del seed al tempo (,
+  // en negras del transport) en vez de a un período fijo en segundos: así la semilla
+  // entra en el beat y el preset ya "va con la música" antes de que llegue la nota.
+  const beatPeriod = p.seedPulseBeats ? p.seedPulseBeats * 60 / Math.max(1, settings.bpm || 120) : null;
+  const period = Math.max(.000001, beatPeriod || p.seedPulsePeriod || 1);
   const seedCycle = Math.floor((state.time + 1e-7) / period);
   const periodPulse = state.lastFullSeedCycle !== seedCycle;
   const selectedPulse = state.fullSelected === true || state.frame === 0;
   const automatic = p.seedTrigger === 'continuous' ? true : p.seedTrigger === 'selection' ? selectedPulse : periodPulse;
   const seedOn = state.manualSeed || (settings.autoSeed && automatic);
   const brush = settings.brush || [.5, .5, .025, 0];
+  // seedGridCells / seedLineWidth sólo los usan los presets nuevos: la grilla del
+  // wireframe original es UNA celda (dos triángulos) con línea de 1 px, y así queda.
   engine.pass('seed', state.seed, engine.dummy, engine.dummy,
-    [p.seedWireframe ? 2 : 1, p.seedRotation, p.seedScale, seedOn ? 1 : 0,
-      w, h, 1, 1, ...p.seedColor.slice(0, 3), 0, ...brush]);
+    [p.seedWireframe ? 2 : 1, p.seedRotation + (p.seedRotationPeriod ? state.time / p.seedRotationPeriod : 0), p.seedScale, seedOn ? 1 : 0,
+      w, h, p.seedGridCells || 1, p.seedLineWidth || 1, ...p.seedColor.slice(0, 3), p.seedOrthogonal ? 1 : 0, ...brush]);
   if (settings.externalSeeds[p.id]) engine.pass('copy', state.seed, settings.externalSeeds[p.id]);
   state.lastFullSeedCycle = seedCycle; state.manualSeed = false; state.fullSelected = false;
 
   // Restore fixed native directions each frame. The A-version kick/snare
   // event wiring is absent from these FULL files, including full3.
-  if (!p.primaryDirectionAnimation) state.direction = [...p.direction];
-  if (!p.secondaryDirectionAnimation) state.secondaryDirection = [...p.secondaryDirection];
+  if (!p.primaryDirectionAnimation) {
+    // kickFlipX / snareColumns (banco ikeda): el kick invierte el signo en X y la snare
+    // intercambia los ejes (barras → columnas). Sin esos flags, la dirección fija original.
+    const flip = state.flipX ?? 1;
+    state.direction = state.columns ? [p.direction[1], p.direction[0] * flip] : [p.direction[0] * flip, p.direction[1]];
+  }
+  if (!p.secondaryDirectionAnimation) state.secondaryDirection = state.columns ? [p.secondaryDirection[1], p.secondaryDirection[0]] : [...p.secondaryDirection];
   if (p.primaryDirectionAnimation || p.secondaryDirectionAnimation) {
-    const cycle = Math.floor(state.time / (p.randomDirectionPeriod || 1));
+    // randomDirectionBeats (banco nuevo) cuantiza el salto de dirección a una figura del
+    // tempo; sin él vale el período fijo en segundos del patch original.
+    const randomPeriod = p.randomDirectionBeats ? p.randomDirectionBeats * 60 / Math.max(1, settings.bpm || 120) : (p.randomDirectionPeriod || 1);
+    const cycle = Math.floor(state.time / randomPeriod);
     if (cycle !== state.lastFullRandomCycle) {
       const width = p.randomDirectionWidth ?? 1;
-      const direction = [(engine.random(state) - .5) * width, (engine.random(state) - .5) * width];
+      // 'cardinal' (banco ikeda): una de las cuatro direcciones rectas, nunca diagonal. Un solo
+      // sorteo, para no correr la secuencia del PRNG de los presets originales (dos sorteos).
+      const direction = (p.primaryDirectionAnimation || p.secondaryDirectionAnimation) === 'cardinal'
+        ? [[.5, 0], [0, .5], [-.5, 0], [0, -.5]][Math.floor(engine.random(state) * 4) % 4].map(v => v * width)
+        : [(engine.random(state) - .5) * width, (engine.random(state) - .5) * width];
       if (p.primaryDirectionAnimation) state.direction = direction;
       else state.secondaryDirection = direction;
       state.lastFullRandomCycle = cycle;
@@ -138,7 +156,12 @@ export function stepFull(engine, state, dt) {
 
   let dither = previous;
   if (p.ditherEnabled) {
-    engine.pass('dither', state.dither, previous, engine.dummy, [p.ditherThreshold, 0, 0, 0, w, h]);
+    // ditherThresholdSteps (banco ikeda): el umbral cambia a escalones con la negra, como un
+    // medidor cuantizado; ditherCell agranda el píxel del dither. Sin ellos, el dither original.
+    const beat = Math.floor(state.time * Math.max(1, settings.bpm || 120) / 60);
+    const threshold = p.ditherThresholdSteps?.length ? p.ditherThresholdSteps[beat % p.ditherThresholdSteps.length] : p.ditherThreshold;
+    if (p.ditherCell) engine.mips(previous);
+    engine.pass('dither', state.dither, previous, engine.dummy, [threshold, p.ditherCell || 0, 0, 0, w, h]);
     dither = state.dither;
   }
   let input = p.postBlendBase === 'feedback' ? previous : dither;
@@ -167,5 +190,11 @@ export function stepFull(engine, state, dt) {
   engine.mips(state.blend);
   engine.pass('unsharp', next, state.blend, engine.dummy,
     [p.unsharpAmount * settings.detail, p.unsharpShape, p.saturation, 0, 1, 0, w, h]);
-  state.output = next; state.index = nextIndex; state.frame++; state.time += dt;
+  if (p.hscb && state.color) {
+    // Etapa de salida de 2A (brillo/contraste), disponible para el banco nuevo. El feedback
+    // sigue tomando `next`, sin HSCB, igual que en 2A.
+    engine.pass('hscb', state.color, next, engine.dummy, [p.hscb.hue || 0, p.hscb.saturation ?? 1, p.hscb.contrast || 0, p.hscb.brightness ?? 0]);
+    state.output = state.color;
+  } else state.output = next;
+  state.index = nextIndex; state.frame++; state.time += dt;
 }

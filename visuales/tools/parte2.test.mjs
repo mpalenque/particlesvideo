@@ -19,14 +19,15 @@ test('the real host registry preserves numeric enums, repeated seek and adapter 
     on(type, fn) { listeners.set(type, fn); return () => listeners.delete(type); } };
   store.onChange((id, value) => listeners.get('values')?.({ [id]: value }));
   const adapter = new Parte2HostAdapter({ params }, system, { reuseRegistered: true, unregisterOnDispose: false });
-  assert.equal(params.list().length, 444);
+  const expected = store.list().length; // 444 originales + extensión web (impulsos, bancos, deformación)
+  assert.equal(params.list().length, expected);
   assert.ok(params.list().every(spec => spec.isAction || spec.sceneReset === false));
   params.set('parte2.transport.rate', 120); assert.equal(store.get('transport.rate'), 120);
   store.set('transport.rate', 30); assert.equal(params.get('parte2.transport.rate'), 30);
   let seeks = 0; store.onChange(id => { if (id === 'players.0.seek') seeks++; });
   params.set('parte2.players.0.seek', .5); params.set('parte2.players.0.seek', .5);
   assert.equal(seeks, 2);
-  adapter.dispose(); assert.equal(params.list().length, 444);
+  adapter.dispose(); assert.equal(params.list().length, expected);
   params.set('parte2.transport.rate', 60); assert.equal(store.get('transport.rate'), 30);
 });
 

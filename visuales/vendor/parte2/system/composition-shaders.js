@@ -65,9 +65,32 @@ export const compositionShaderSource = /* wgsl */ `
 }
 
 // Displace NormalMap: MapSmooth is intentionally unused in the source shader.
-// a: Amount, DirectionX, DirectionY, unused.
+// a: Amount, DirectionX, DirectionY, technique; b.x: bandas (técnica 2).
+// technique 0 = original (NormalGlow); 3 = binario por dither; 1 = mapa UV: la textura Milky manda a
+// dónde va cada pixel (mix(uv, control.rg, amount*dir), la técnica RedGreenXY
+// de los propios Milky); 2 = por bandas: el control se muestrea una vez por
+// banda horizontal, así el desplazamiento es constante dentro de cada banda y
+// la imagen se corre en cortes rectos en vez de ondular.
 @fragment fn comp_warpFrag(input: VertexOutput) -> @location(0) vec4f {
-  let normal = textureSampleLevel(texB, clampSampler, input.uv, 0.0).rg;
+  let technique = i32(params.a.w);
+  if (technique == 1) {
+    let control = textureSampleLevel(texB, clampSampler, input.uv, 0.0).rg;
+    return sourceAt(mix(input.uv, control, params.a.x * params.a.yz), 0.0);
+  }
+  if (technique == 3) {
+    // Binario: donde el control (dither Milky, 0/1) es blanco, el pixel viene corrido
+    // un offset fijo; donde es negro, queda en su lugar. Collage de dos imágenes
+    // recortado por la trama, sin ondulación.
+    let bit = textureSampleLevel(texB, clampSampler, input.uv, 0.0).r;
+    let shifted = input.uv + params.a.x * params.a.yz;
+    return sourceAt(select(input.uv, shifted, bit > 0.5), 0.0);
+  }
+  var uv = input.uv;
+  if (technique == 2) {
+    let bands = max(floor(params.b.x), 2.0);
+    uv = vec2f(0.5, (floor(input.uv.y * bands) + 0.5) / bands);
+  }
+  let normal = textureSampleLevel(texB, clampSampler, uv, 0.0).rg;
   return sourceAt(input.uv + (normal - vec2f(0.5)) * params.a.x * params.a.yz, 0.0);
 }
 `;

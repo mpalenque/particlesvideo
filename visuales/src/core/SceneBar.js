@@ -5,6 +5,7 @@ import { SCENES } from '../scenes/index.js';
 // que es lo que hace launch-show.bat: en la LED no va ninguna UI encima).
 export class SceneBar {
   constructor(ctx) {
+    this.ctx = ctx;
     this.params = ctx.params;
     this.scenes = ctx.scenes;
     this.buttons = new Map();
@@ -20,6 +21,12 @@ export class SceneBar {
     title.className = 'sb-title';
     title.textContent = 'Escenas';
     bar.appendChild(title);
+    const midi = document.createElement('button');
+    midi.id = 'midi-connect';
+    midi.onclick = () => { void this.ctx.midi.reconnect(); };
+    bar.appendChild(midi);
+    this.midiEl = midi;
+    this.updateMidi(this.ctx.midi.status());
 
     for (const scene of this.scenes.list()) {
       const b = document.createElement('button');
@@ -32,7 +39,7 @@ export class SceneBar {
 
     const hint = document.createElement('span');
     hint.className = 'sb-hint';
-    hint.textContent = 'S oculta · P vista 1:1 · , . cambia · Espacio dispara · F fps · E editor';
+    hint.textContent = 'F pantalla completa · Esc salir · S menú · I fps · P vista 1:1 · Espacio dispara · E editor';
     bar.appendChild(hint);
 
     document.body.appendChild(bar);
@@ -49,5 +56,13 @@ export class SceneBar {
 
   _highlight(id) {
     for (const [sceneId, b] of this.buttons) b.classList.toggle('active', sceneId === id);
+  }
+
+  updateMidi(status) {
+    if (!this.midiEl) return;
+    const labels = { listening: status.received ? `MIDI · ${status.received} mensajes` : 'MIDI abierto · sin mensajes', requesting: 'Permitir MIDI…', connecting: 'Conectando MIDI…',
+      missing: 'MIDI: esperando puerto', disabled: 'MIDI desactivado', error: 'MIDI: reconectar', idle: 'Conectar MIDI' };
+    this.midiEl.textContent = labels[status.state] || 'Conectar MIDI';
+    this.midiEl.title = `${status.error || status.selectedNames?.join(', ') || 'MIDI'} · clic para reconectar`;
   }
 }

@@ -1,5 +1,7 @@
 import { shaderSource } from '../shaders.js';
 import { compositionShaderSource } from './composition-shaders.js';
+import { fxShaderSource } from './fx-shaders.js';
+import { effectiveShowScene, PARTE2_LAST_CUE } from './named-video-cues.js';
 
 const BASE_FULL = { x: 0, y: .8057, width: 2, height: .7061 };
 const BASE_VIEW = { scaleY: 1.57, y: -.82 };
@@ -90,8 +92,8 @@ export const COMPOSITION_PARAMETERS = [
     numeric(`stripes.flips.${index}`, `Espejo Milky ${index + 1}`, 'Seis franjas', -1, 1, 2),
     numeric(`warp.mask.${index}`, `Máscara ${index + 1}`, 'Deformación global', 0, 1),
   ]).flat(),
-  parameter('warp.enabled', 'Deformación activa', 'boolean', 'Deformación global'),
-  numeric('warp.amount', 'Intensidad', 'Deformación global', -1, 1, .001),
+  parameter('warp.enabled', 'Agua · control manual activo', 'boolean', 'Deformación global'),
+  numeric('warp.amount', 'Agua / expansión · intensidad', 'Deformación global', -1, 1, .001),
   numeric('warp.directionX', 'Dirección X', 'Deformación global', -2, 2),
   numeric('warp.directionY', 'Dirección Y', 'Deformación global', -2, 2),
   numeric('warp.depth', 'Profundidad', 'Deformación global', 0, 4),
@@ -108,9 +110,10 @@ export const COMPOSITION_PARAMETERS = [
 ];
 
 export function sceneComposition(scene, kickWarp = false) {
-  return { warpEnabled: scene >= 65 && scene <= 68 && Boolean(kickWarp), inkEnabled: scene === 66,
-    outputEnabled: true, activeScene: scene >= 60 && scene <= 80, windowExpanded: scene >= 60 && scene <= 80,
-    fullVideoFadeTrigger: scene >= 67, fullVideoAttackSeconds: 60 };
+  const effective = effectiveShowScene(scene);
+  return { warpEnabled: effective >= 65 && effective <= 68 && Boolean(kickWarp), inkEnabled: effective === 66,
+    outputEnabled: true, activeScene: scene >= 60 && scene <= PARTE2_LAST_CUE, windowExpanded: scene >= 60 && scene <= PARTE2_LAST_CUE,
+    fullVideoFadeTrigger: effective >= 67, fullVideoAttackSeconds: 60 };
 }
 export const sceneAutomation = sceneComposition;
 
@@ -132,7 +135,7 @@ export class Compositor {
 
   async init() {
     const e = this.engine, d = e.device;
-    const module = d.createShaderModule({ label: 'PARTE 2 compositor', code: shaderSource + compositionShaderSource });
+    const module = d.createShaderModule({ label: 'PARTE 2 compositor', code: shaderSource + compositionShaderSource + fxShaderSource });
     const diagnostics = await module.getCompilationInfo();
     const failures = diagnostics.messages.filter(message => message.type === 'error');
     if (failures.length) throw new Error(failures.map(message => `Compositor línea ${message.lineNum}: ${message.message}`).join('\n'));
@@ -148,6 +151,8 @@ export class Compositor {
     const pipelines = [
       ...Object.entries(blends).map(([name, blend]) => ({ name: `comp_${name}`, entry: 'comp_layerFrag', blend })),
       ...['glow', 'mask', 'warp'].map(name => ({ name: `comp_${name}`, entry: `comp_${name}Frag` })),
+      // Impulsos (extensión web): geometría y color sobre la imagen compuesta.
+      { name: 'fx_geom', entry: 'fx_geomFrag' }, { name: 'fx_color', entry: 'fx_colorFrag' },
     ];
     for (const spec of pipelines) {
       e.pipelines[spec.name] = await d.createRenderPipelineAsync({ label: spec.name, layout,
@@ -175,11 +180,14 @@ export class Compositor {
   }
   ensureMode(mode) {
     if (this.mode === mode && this.composition?.width === this.width) return;
-    for (const key of ['composition', 'warped', 'mask']) this.release(this[key]);
+    for (const key of ['composition', 'warped', 'mask', 'hold', 'fxA', 'fxB']) this.release(this[key]);
     const height = mode === 'reference' ? Math.round(this.width * 2160 / 3840) : this.height;
     this.composition = this.make('layers', this.width, height);
     this.warped = this.make('warped', this.width, height);
     this.mask = this.make('mask6', 400, 300);
+    // Impulsos: el frame congelado y dos intermedios, del tamaño de la composición.
+    this.hold = this.make('fx-hold', this.width, height);
+    this.fxA = this.make('fx-geom', this.width, height); this.fxB = this.make('fx-color', this.width, height);
     this.mode = mode;
   }
 
@@ -240,7 +248,7 @@ export class Compositor {
     return this.normal;
   }
 
-  render({ fullVideo, fullMilky, warpSource = fullMilky, stripes = [], inkDripping, overlay, params } = {}) {
+  render({ fullVideo, fullMilky, warpSource = fullMilky, stripes = [], inkDripping, overlay, params, fx = null, warpTechnique = 0, warpBands = 0 } = {}) {
     const e = this.engine, p = merge(DEFAULT_COMPOSITION, params);
     this.ensureMode(p.view.mode);
     e.pass('copy', this.composition, e.dummy);
@@ -255,11 +263,13 @@ export class Compositor {
     this.layer(inkDripping, p.ink, p);
     let composed = this.composition;
     if (p.warp.enabled && warpSource) {
-      const control = this.control(warpSource, p);
+      // Técnica 1 (mapa UV) lee la textura de control directamente, sin NormalGlow.
+      const control = warpTechnique === 1 ? this.direct(warpSource) : this.control(warpSource, p);
       e.pass('comp_warp', this.warped, this.composition, control,
-        [p.warp.amount, p.warp.directionX, p.warp.directionY]);
+        [p.warp.amount, p.warp.directionX, p.warp.directionY, warpTechnique, warpBands]);
       composed = this.warped;
     }
+    composed = this.post(composed, fx);
     e.pass('copy', this.output, e.dummy);
     // show-strip compensates the reference output shift after extracting the
     // full quad's active image. Both modes retain editable output placement.
@@ -270,6 +280,41 @@ export class Compositor {
     this.layer(guide, p.overlay, p, this.output,
       [.5 + p.overlay.x / 2, .5 - p.overlay.y / 2, p.overlay.width / 2, p.overlay.height / 2]);
     return this.output;
+  }
+
+  /** La textura de control tal cual, con mips, para la técnica de mapa UV. */
+  direct(source) { this.engine.mips(source); return source; }
+
+  /**
+   * Mapa de control "bloques": los seis Milky A colocados cada uno en su bloque, así el
+   * video de cada bloque lo deforma SU propia textura y no la FULL. Reutiliza `layer()`
+   * con la geometría de las franjas; opacidad 1 para que el mapa no dependa del gate.
+   */
+  blocksControl(stripes, p) {
+    const e = this.engine, height = this.composition?.height ?? this.height;
+    if (!this.blocks || this.blocks.width !== this.width || this.blocks.height !== height) {
+      this.release(this.blocks); this.blocks = this.make('control-blocks', this.width, height, true);
+    }
+    e.pass('copy', this.blocks, e.dummy);
+    for (let i = 0; i < 6; i++) this.layer(stripes[i]?.milky, { ...this.stripeSettings(i, p, true), opacity: 1 }, p, this.blocks);
+    return this.blocks;
+  }
+
+  /**
+   * Impulsos sobre la imagen compuesta. `fx` lo arma el controlador cada frame:
+   * { active, captureHold, geom: [16 floats], color: [16 floats] }. Sin `fx` o con
+   * `active` en falso no se graba ninguna pasada: el render es el original.
+   * El congelado copia la composición a `hold` en el frame del disparo y después
+   * la pasada de geometría mezcla hold sobre la imagen viva.
+   */
+  post(composed, fx) {
+    if (!fx) return composed;
+    const e = this.engine;
+    if (fx.captureHold) e.pass('copy', this.hold, composed);
+    if (!fx.active) return composed;
+    e.pass('fx_geom', this.fxA, composed, this.hold, fx.geom);
+    e.pass('fx_color', this.fxB, this.fxA, e.dummy, fx.color);
+    return this.fxB;
   }
 
   async loadOverlay(url = COMPOSITION_ASSETS[0].url) {

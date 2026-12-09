@@ -11,6 +11,14 @@ export function inkFrameFor(state, settings) {
   return Math.max(0, Math.min(1066, Math.floor(52.44 + 547.56 * progress)));
 }
 
+// BOTON is a show control, including while another FULL preset is selected.
+// Keep its envelope alive without rendering FINAL's expensive feedback passes.
+export function advanceFinalInkTime(state, settings, dt) {
+  if (settings.button) state.inkTime += dt;
+  else state.inkTime = 0;
+  if (settings.loop && state.inkTime > (settings.loopDuration ?? 4.5)) state.inkTime %= settings.loopDuration ?? 4.5;
+}
+
 export function createFinalState(engine, p, { inkOnly = false } = {}) {
   const scale = engine.width / 800;
   const state = { p, textures: [], width: Math.round(3840 * scale), height: Math.round(1200 * scale),
@@ -139,8 +147,7 @@ export function stepFinal(e, t, dt) {
   pass('displace', t.finalOutput, t.color, t.ring[i], [1.3 * s.fx4 * e.settings.warp, 1, 1, 0, w, h, 1]);
   t.output = s.view === 'ink' ? t.inkInput : s.view === 'distort' ? t.distort : t.finalOutput;
   t.inkFrame = frame; t.index = n; t.frame++; t.time += dt;
-  if (s.button) t.inkTime += dt; else t.inkTime = 0;
-  if (s.loop && t.inkTime > (s.loopDuration ?? 4.5)) t.inkTime %= s.loopDuration ?? 4.5;
+  advanceFinalInkTime(t, s, dt);
 }
 
 // INK dripping2 has its own FrameDelays. Its 4-second Monoflop drives a

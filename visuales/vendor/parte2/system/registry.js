@@ -1,6 +1,7 @@
 import { ParameterStore } from './parameters.js';
 import { COMPOSITION_PARAMETERS } from './compositor.js';
 import { FULL_PRESETS } from './full-presets.js';
+import { IKEDA_PRESETS } from './presets-ikeda.js';
 
 const COMP_ALIASES = {
   'fullVideo.opacity': 'mix.fullVideo', 'fullMilky.opacity': 'mix.fullMilky',
@@ -30,6 +31,20 @@ export function createSystemParameters() {
         if (typeof preset[key] !== 'number') continue;
         params.define({ id: `milky.${preset.id}.${key}`, label: key, type: key === 'flowIterations' ? 'int' : 'float',
           default: preset[key], min, max, step: .01, group: preset.name });
+      }
+      for (const [key, values] of [['direction', preset.direction], ['secondaryDirection', preset.secondaryDirection]]) {
+        for (let i = 0; i < 2; i++) params.define({ id: `milky.${preset.id}.${key}${i ? 'Y' : 'X'}`, label: `${key} ${i ? 'Y' : 'X'}`,
+          type: 'float', default: values[i], min: -2, max: 2, step: .001, group: preset.name });
+      }
+    }
+    // Banco ikeda: sólo las palancas que se tocan en vivo. El perfil público tiene 600 CC
+    // para todos los parámetros y con las 19 de los FULL por preset nos pasábamos.
+    for (const preset of IKEDA_PRESETS) {
+      const ranges = { opacity: [0, 1], normalRadius: [.1, 64], normalDepth: [-4, 4], displaceAmount: [-2, 2],
+        unsharpAmount: [0, 5], unsharpShape: [-3, 3], ditherThreshold: [.1, 10], secondaryAmount: [-2, 2], seedScale: [.01, 3] };
+      for (const [key, [min, max]] of Object.entries(ranges)) {
+        if (typeof preset[key] !== 'number') continue;
+        params.define({ id: `milky.${preset.id}.${key}`, label: key, type: 'float', default: preset[key], min, max, step: .01, group: preset.name });
       }
       for (const [key, values] of [['direction', preset.direction], ['secondaryDirection', preset.secondaryDirection]]) {
         for (let i = 0; i < 2; i++) params.define({ id: `milky.${preset.id}.${key}${i ? 'Y' : 'X'}`, label: `${key} ${i ? 'Y' : 'X'}`,

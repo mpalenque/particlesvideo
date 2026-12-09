@@ -1,17 +1,31 @@
 import { MilkyEngine } from '../engine.js';
+import { advanceFinalInkTime } from '../final-engine.js';
 import { PRESETS } from '../presets.js';
 import { FINAL_NUMBERS } from './parameters.js';
 import { createSystemParameters } from './registry.js';
 import { MidiInput, normalizeMidiMessage, VVVV_MIDI_PORT } from './midi.js';
-import { Mapper, DEFAULT_MAPPINGS } from './mappings.js';
+import { Mapper, DEFAULT_MAPPINGS, MAPPINGS_VERSION, upgradeFinalShowMappings } from './mappings.js';
+import { upgradeFinalOscMappings } from './final-osc-mappings.js';
 import { createParameterMappings } from './parameter-midi.js';
 import { validateSession } from './session.js';
 import { armOriginalMidi, isOriginalShowNote } from './show-midi.js';
+import { enterShowBrightness, advanceShowBrightness, showVideoBrightness } from './show-brightness.js';
 import { DISPLAY_PROFILE, migrateDisplayProfile } from './display-profile.js';
 import { DDSLibrary, SequenceDeck } from './dds-player.js';
 import { Compositor, COMPOSITION_PARAMETERS, cloneCompositionDefaults, sceneComposition, snareComposition } from './compositor.js';
+import { FxState, resolveBank } from './fx.js';
+import { IKEDA_PRESETS, IKEDA_A_BANK, IKEDA_FULL_BANK } from './presets-ikeda.js';
+import { namedVideoCue, scopedShowCue, hostedSceneMappings, enterNamedVideoCue, releaseNamedVideoCue,
+  rememberNamedVideoControl, conflictsWithNamedVideo, persistentVideoCueParameters } from './named-video-cues.js';
+import { QuilomboState, QUILOMBO_FULL } from './quilombo.js';
+import { isQuilomboCue, upgradeQuilomboMappings } from './quilombo-mappings.js';
+import { enterFinalCue, composeFinalCue, finalAutoFx } from './final-cue.js';
 
 const A_IDS = ['1a', '3a', '2a', 'splash'];
+// Orden del selector FULL (nota 13, índice 0..4). El banco ikeda reemplaza posiciones 1:1;
+// `final` queda siempre en la 4 porque es la bomba de tinta de las escenas 69–80.
+const FULL_IDS = ['full1', 'full3', 'full2', 'fullsplash', 'final'];
+const WARP_TECHNIQUES = ['original', 'uv', 'bandas', 'binario'];
 const DECK_IDS = ['player.full', ...Array.from({ length: 6 }, (_, i) => `players.${i}`)];
 const STORAGE = 'parte2.session.v1';
 const COMP_ALIASES = {
@@ -78,29 +92,30 @@ export class Parte2System {
     engine.registerPreset({ id: 'inkdripping', name: 'INK dripping 2', inkOnly: true });
     engine.settings.ink = { attack: 15, decay: 1, hideBrush: true };
     for (const preset of FULL_PRESETS) engine.registerPreset(preset);
+    // Banco ikeda (extensión web): mismos grafos, otros seeds y tiempos atados al tempo.
+    for (const preset of IKEDA_PRESETS) engine.registerPreset(preset);
+    engine.settings.bpm = this.referenceBpm();
     this.library = new DDSLibrary(engine, this.manifest);
     this.decks = DECK_IDS.map((id, i) => new SequenceDeck(this.library, { clipId: this.manifest.clips[i].id }));
     this.compositor = await new Compositor(engine).init();
+    // Impulsos: comparten el PRNG del sistema para que el mismo set de notas dé el mismo show.
+    this.fx = new FxState({ params: this.params, random: () => this.random() });
     this.stats.gpu = engine.gpuName;
     this.mapper = new Mapper({ storage: this.storage,
       defaults: [...DEFAULT_MAPPINGS, ...createParameterMappings(this.params.list())],
+      // Migración v4: filas web para controles nuevos sin pisar los CC que la tabla ya ocupa.
+      webRows: previous => createParameterMappings(this.params.list(), { previous }),
       onControl: (id, value, meta) => this.applyControl(id, value, meta),
       onAction: (id, value, meta) => this.params.trigger(id, value, meta),
       getValue: id => this.params.get(id), getScene: () => this.params.get('scene.current'),
       getDefinition: id => this.params.def(id), hasAction: id => this.params.actions.has(id),
-      onEvent: (type, payload) => this.emit(type, payload),
+      onEvent: (type, payload) => { if (type === 'mappings') this.quilombo?.releaseAll(); this.emit(type, payload); },
     });
     await this.mapper.init();
     if (this.hosted) {
       // Upgrade the inherited factory scene range only; keep learned sources.
-      const rows = this.mapper.list();
-      for (const row of rows) if (row.id === 'vvvv.scene' && row.source?.kind === 'note' && row.source.channel === 10
-        && row.source.noteRange?.[0] === 0 && row.source.noteRange?.[1] === 71) {
-        row.source.noteRange = [60, 80]; row.label = 'Parte 2 — canal 10 / notas 60–80';
-      }
-      this.mapper.setMappings(rows);
-      this.mapper.defaults = this.mapper.defaults.map(row => row.id === 'vvvv.scene'
-        ? { ...row, source: { ...row.source, noteRange: [60, 80] }, label: 'Parte 2 — canal 10 / notas 60–80' } : row);
+      this.mapper.setMappings(hostedSceneMappings(this.mapper.list()));
+      this.mapper.defaults = hostedSceneMappings(this.mapper.defaults);
     }
     this.midi = new MidiInput({ storage: this.storage, preferredName: VVVV_MIDI_PORT,
       onMessage: msg => this.receiveMidi(msg),
@@ -135,8 +150,16 @@ export class Parte2System {
     return this;
   }
   applyControl(id, value, meta = {}) {
+    rememberNamedVideoControl(this, id, value, meta);
+    if (conflictsWithNamedVideo(this, id, meta)) return;
     if (meta.normalized) this.params.setNormalized(id, value, meta);
     else this.params.set(id, value, meta);
+    // A mapped water fader is a manual performance control, including in FINAL.
+    // Couple its switch to the successful write so invalid, disabled or learned
+    // away OSC routes cannot activate an independent leftover gate.
+    if (id === 'composition.warp.amount' && meta.mappingId) {
+      this.params.set('composition.warp.enabled', this.params.get(id) !== 0, { ...meta, derived: true });
+    }
   }
   parameterChanged(id, value, meta = {}) {
     const e = this.engine; this.dirty = true;
@@ -147,15 +170,19 @@ export class Parte2System {
         if (!this.params.get('final.inkAuto')) e.settings.final.inkProgress = value;
       } else if (key === 'inkAuto') e.settings.final.inkProgress = value ? null : this.params.get('final.inkProgress');
       else e.settings.final[key] = value;
+      if (key === 'button' && !value && e.states.has('final')) e.states.get('final').inkTime = 0;
     }
     if (id.startsWith('ink.')) e.settings.ink[id.slice(4)] = value;
     if (id === 'milky.autoSeed') e.settings.autoSeed = value;
     if (id === 'milky.warp') e.settings.warp = value;
     if (id === 'milky.detail') e.settings.detail = value;
-    if (id === 'milky.full.preset') {
-      if (e.extraPresets.has(value)) e.state(value).fullSelected = true;
+    if (id === 'transport.bpm' || id === 'fx.bpm' || id === 'transport.sync') e.settings.bpm = this.referenceBpm();
+    if (id === 'milky.full.preset' || id === 'milky.fullBank') {
+      const mapped = this.fullId();
+      if (e.extraPresets.has(mapped)) e.state(mapped).fullSelected = true;
     }
-    const effect = /^milky\.(1a|3a|2a|splash|full1|full3|full2|fullsplash)\.(.+)$/.exec(id);
+    if (id.startsWith('graphics.blocks.')) this.fx?.setHeldBlocks(this.heldBlocksMask());
+    const effect = /^milky\.(1a|3a|2a|splash|full1|full3|full2|fullsplash|trama|barras|reticula)\.(.+)$/.exec(id);
     if (effect) {
       const [, preset, property] = effect;
       const vector = /^(direction|secondaryDirection)(X|Y)$/.exec(property);
@@ -177,7 +204,10 @@ export class Parte2System {
     }
     if (id === 'scene.current') {
       this.mapper?.onSceneChange(value);
+      enterShowBrightness(this, value);
       this.sceneEntered = this.time; this.emit('scene', value);
+      // Un cue nuevo corta cualquier impulso a medias y cuenta para la alternancia de bancos.
+      if (!meta.initializing) this.fx?.cue();
     }
     if (id === 'mix.fullVideo' && value > 0 && !meta.initializing) this.params.set('composition.fullVideo.enabled', true, { derived: true });
     if (id === 'mix.fullMilky' && value > 0 && !meta.initializing) this.params.set('composition.fullMilky.enabled', true, { derived: true });
@@ -188,9 +218,8 @@ export class Parte2System {
   /** The public parameter keeps the clip the show asked for (MIDI velocity, UI,
    * session). The deck plays it when its media is complete; otherwise, while
    * media.fallback is on, it plays the deterministic substitute chosen by
-   * DDSLibrary.substitute(). This is a TEMPORARY measure for the 56 missing
-   * catalog clips; restoring the DDS files makes every deck play its own clip
-   * again without touching parameters, mappings or sessions. */
+   * DDSLibrary.substitute(). Reloading the catalog after restoring DDS returns
+   * every deck to its requested clip without rewriting mappings or sessions. */
   applyDeckClip(index, requested = this.params.get(DECK_IDS[index] + '.clip'), { force = false } = {}) {
     const deck = this.decks[index];
     const wanted = this.library.clip(Number(requested));
@@ -209,10 +238,19 @@ export class Parte2System {
       if (this.options.onSceneCue && !meta.hostCue) { this.options.onSceneCue(value, meta); return; }
       const originalCue = meta.mappingId === 'vvvv.scene';
       if (originalCue) this.lastMidiScene = Number(value);
+      const repeatVideo = this.videoCue?.scene === Number(value) || (isQuilomboCue(value) && !!this.quilombo);
+      if (!isQuilomboCue(value)) this.releaseQuilomboCue();
+      if (!namedVideoCue(value)) this.releaseNamedVideoCue();
       this.params.set('scene.current', Number(value), meta);
-      if (originalCue && this.controlMode === 'show') this.params.set('scene.automation', true, meta);
-      else this.recallScene(Number(value), false);
+      if (originalCue && this.controlMode === 'show') {
+        if (!scopedShowCue(value)) this.params.set('scene.automation', true, meta);
+      }
+      else if (!repeatVideo) this.recallScene(Number(value), false);
+      enterNamedVideoCue(this, value);
+      enterFinalCue(this, value);
+      if (isQuilomboCue(value) && !this.quilombo) this.quilombo = new QuilomboState(this);
     }
+    else if (id === 'quilombo.note') this.quilombo?.handle(value, meta.source);
     else if (id === 'transport.start') { this.reset(); this.params.set('transport.playing', true, meta); }
     else if (id === 'transport.continue') this.params.set('transport.playing', true, meta);
     else if (id === 'transport.stop') this.params.set('transport.playing', false, meta);
@@ -225,6 +263,11 @@ export class Parte2System {
       this.params.set('final.inkAuto', true, meta); this.params.set('final.button', true, meta);
       e.trigger('seed', ['final']);
     } else if (id === 'milky.seed') e.trigger('seed', this.activeEffects());
+    // Impulsos (extensión web). kick1 (deep dark kick) y percussion eran señales del patch
+    // sin consumidor gráfico; acá pasan a ser el pulso y la tabla de percusión.
+    else if (id.startsWith('fx.')) this.fx?.trigger(id.slice(3), value, meta);
+    else if (id === 'kick1') this.fx?.trigger('pulse', value, meta);
+    else if (id === 'percussion') this.fx?.trigger('perc', value, meta);
     else if (id === 'kick') e.trigger('kick', this.activeEffects());
     else if (id === 'snare') {
       // Sustained SNARE ALL updates random controls per evaluation below.
@@ -247,12 +290,56 @@ export class Parte2System {
       this.params.set(`composition.stripes.flips.${i}`, p.stripes.flips[i], { source: 'snare', transient: true });
     }
   }
+  /** Banco A vigente: velocity 0..3 → estos cuatro ids. `fx.enabled` en falso fuerza el original. */
+  aIds() {
+    const p = this.params;
+    if (!this.fx?.enabled) return A_IDS;
+    const bank = resolveBank({ original: A_IDS, ikeda: IKEDA_A_BANK }, { selected: p.get('milky.bank'),
+      mode: p.get('milky.bankRotate') === 'cue' ? 'cue' : 'off', counter: this.fx.cueCount });
+    return bank === 'ikeda' ? IKEDA_A_BANK : A_IDS;
+  }
+  /** Preset FULL efectivo: el parámetro conserva el id original que eligió la velocity; el banco lo traduce. */
+  fullId(selected = this.params.get('milky.full.preset')) {
+    const ikeda = this.fx?.enabled && this.params.get('milky.fullBank') === 'ikeda';
+    const index = FULL_IDS.indexOf(selected);
+    return ikeda && index >= 0 ? IKEDA_FULL_BANK[index] : selected;
+  }
+  /** Negra de referencia para seeds y saltos "a tempo": el reloj MIDI si está activo, si no `fx.bpm`. */
+  referenceBpm() {
+    const midi = this.params.get('transport.sync') === 'midi' && this.mapper?.clock?.bpm;
+    return midi || this.params.get('fx.bpm') || 180;
+  }
+  heldBlocksMask() {
+    let mask = 0;
+    for (let i = 0; i < 6; i++) if (this.params.get(`graphics.blocks.${i}`)) mask |= 1 << i;
+    return mask;
+  }
+  automaticFinalFx() {
+    const p = this.params;
+    if (!p.get('final.autoFx')) return null;
+    return finalAutoFx(p.get('scene.current'), this.time - this.sceneEntered, {
+      fx1: p.get('final.fx1'), fx2: p.get('final.fx2'), fx4: p.get('final.fx4'),
+      warpAmount: p.get('composition.warp.amount'),
+    });
+  }
+  applyFinalFx() {
+    const automatic = this.automaticFinalFx(), p = this.params;
+    const values = automatic ?? { fx1: p.get('final.fx1'), fx2: p.get('final.fx2'), fx4: p.get('final.fx4') };
+    Object.assign(this.engine.settings.final, { fx1: values.fx1, fx2: values.fx2, fx4: values.fx4 });
+    return automatic;
+  }
   activeEffects() {
     const ids = new Set(), p = this.params;
-    const full = p.get('milky.full.preset');
+    const full = this.fullId(), aIds = this.aIds();
+    if (this.quilombo) for (const id of QUILOMBO_FULL) ids.add(id);
     const automation = p.get('scene.automation') && sceneComposition(p.get('scene.current'), p.get('events.kickWarp'));
-    if (p.get('mix.fullMilky') > 0 || p.get('composition.warp.enabled') || automation?.warpEnabled) ids.add(full);
-    for (let i = 0; i < 6; i++) if (p.get(`mix.stripes.${i}.milky`) > 0) ids.add(A_IDS[p.get(`milky.stripes.${i}.preset`)]);
+    if (p.get('mix.fullMilky') > 0 || p.get('composition.warp.enabled') || automation?.warpEnabled || this.automaticFinalFx()) ids.add(full);
+    for (let i = 0; i < 6; i++) if (p.get(`mix.stripes.${i}.milky`) > 0) ids.add(aIds[p.get(`milky.stripes.${i}.preset`)]);
+    // Precalentado: los cuatro del banco y el FULL elegido corren siempre, así cuando la nota
+    // abre el gate la textura ya lleva segundos de feedback (pedido de Manuel: "que ya estén
+    // usándose"). FINAL queda afuera: carga tinta y es caro; se enciende como siempre.
+    if (this.fx?.enabled && p.get('milky.warm')) { for (const id of aIds) ids.add(id); if (full !== 'final') ids.add(full); }
+    if (this.fx?.enabled && p.get('warp.control') === 'bloques' && (this.fx.warp.active || p.get('composition.warp.enabled') || automation?.warpEnabled)) for (const id of aIds) ids.add(id);
     const view = p.get('output.preview');
     if (A_IDS.includes(view)) ids.add(view);
     if (view === 'fullMilky') ids.add(full);
@@ -267,12 +354,35 @@ export class Parte2System {
     }
     if (this.params.get('scene.automation')) {
       const automation = sceneComposition(this.params.get('scene.current'), this.params.get('events.kickWarp'));
-      result.warp.enabled = automation.warpEnabled;
+      // The manual control must also work in FINAL. Scene notes can still open
+      // the original 65–68 gate when the manual switch is off.
+      result.warp.enabled = result.warp.enabled || automation.warpEnabled;
       result.ink.enabled = automation.inkEnabled;
       // Decay -> HSV.Value -> Quad.Color changes RGB; the video gate owns alpha.
-      result.fullVideo.brightness *= this.fullVideoFade;
+      result.fullVideo.brightness = this.videoCue ? 1 : showVideoBrightness(this, result.fullVideo.brightness);
+      if (this.params.get('scene.current') >= 67) {
+        result.fullMilky.brightness = 1;
+        result.stripes.videoBrightness = 1; result.stripes.milkyBrightness = 1;
+      }
       this.engine.settings.final.sceneGate = this.params.get('scene.current') >= 69 && this.params.get('scene.current') <= 80;
     } else this.engine.settings.final.sceneGate = true;
+    if (this.videoCue) {
+      result.fullVideo.enabled = true; result.fullVideo.brightness = 1;
+      if (this.videoCue.mode === 'loop') result.fullVideo.opacity = 1;
+    }
+    this.quilombo?.compose(result);
+    composeFinalCue(this.params.get('scene.current'), result);
+    const automaticFinal = this.automaticFinalFx();
+    if (automaticFinal) {
+      result.warp.enabled = true;
+      result.warp.amount = automaticFinal.warpAmount;
+    }
+    // Deformación por kick (extensión web): una envolvente que decae en una negra, con la
+    // intensidad del warp configurado. Si el warp original ya está abierto (gate 65–68) no
+    // se suma nada: manda el gate.
+    const kick = this.fx?.warpValue() ?? 0;
+    this.kickWarp = kick > 0 && !result.warp.enabled;
+    if (this.kickWarp) { result.warp.enabled = true; result.warp.amount *= kick; }
     return result;
   }
   resize() {
@@ -295,6 +405,13 @@ export class Parte2System {
   }
   render(steps = 1, dt = 1 / 60) {
     const started = performance.now(), e = this.engine;
+    if (this.params.get('media.fallback')) {
+      for (let i = 0; i < this.decks.length; i++) {
+        const deck = this.decks[i];
+        if (!this.library.isPlayable(deck.clipId)) this.applyDeckClip(i);
+      }
+    }
+    this.applyFinalFx();
     const ids = this.activeEffects(), states = ids.map(id => e.state(id));
     let p = this.compositionParams();
     e.settings.externalSeeds = {};
@@ -308,21 +425,22 @@ export class Parte2System {
     e.begin();
     if (input) {
       e.pass('hscb', this.fullInput, input, e.dummy, [0, 1, this.params.get('milky.full.ddsContrast'), 0]);
-      if (this.params.get('milky.externalSeed')) e.settings.externalSeeds[this.params.get('milky.full.preset')] = this.fullInput;
+      if (this.params.get('milky.externalSeed')) e.settings.externalSeeds[this.fullId()] = this.fullInput;
     }
     for (let step = 0; step < steps; step++) {
       for (const deck of this.decks) deck.update(dt);
       if (this.params.get('events.snareHeld')) this.snare();
       for (const state of states) e.step(state, dt);
-      if (this.params.get('scene.automation')) {
-        const rising = this.params.get('scene.current') >= 67;
-        const duration = this.params.get(rising ? 'mix.fullVideoAttack' : 'mix.fullVideoDecay');
-        this.fullVideoFade = duration <= 0 ? Number(rising) : Math.min(1, Math.max(0, this.fullVideoFade + (rising ? dt : -dt) / duration));
+      this.fx?.advance(dt);
+      const final = e.states.get('final');
+      if (final && !states.includes(final)) advanceFinalInkTime(final, e.settings.final, dt);
+      if (this.params.get('scene.automation') && !this.videoCue && !this.quilombo) {
+        advanceShowBrightness(this, dt);
       }
       this.time += dt; this.frames++; e.frame++;
     }
     if (!steps) for (const deck of this.decks) deck.update(0);
-    const fullId = this.params.get('milky.full.preset');
+    const fullId = this.fullId();
     let fullMilky = e.states.get(fullId)?.output;
     if (this.params.get('milky.full.bypass')) fullMilky = this.fullInput;
     else if (fullMilky && input && this.params.get('milky.full.ddsBlend') > 0) {
@@ -335,16 +453,25 @@ export class Parte2System {
     p = this.compositionParams();
     const finalState = e.states.get('final');
     this.inkState = e.states.get('inkdripping');
-    const composed = this.compositor.render({ fullVideo: this.decks[0].texture, fullMilky,
-      stripes: Array.from({ length: 6 }, (_, i) => ({ video: this.decks[i + 1].texture, milky: e.states.get(A_IDS[this.params.get(`milky.stripes.${i}.preset`)])?.output })),
-      inkDripping: this.inkState?.output, params: p });
-    const view = this.params.get('output.preview');
+    const aIds = this.aIds();
+    const stripes = Array.from({ length: 6 }, (_, i) => ({ video: this.decks[i + 1].texture, milky: e.states.get(aIds[this.params.get(`milky.stripes.${i}.preset`)])?.output }));
+    // Deformación por Milky (extensión web): técnica y mapa de control. Con fx.enabled en
+    // falso, técnica 0 y control fullMilky = el warp original tal cual.
+    const fxOn = this.fx?.enabled;
+    const control = fxOn ? this.params.get('warp.control') : 'fullMilky';
+    const warpSource = control === 'video' ? this.decks[0].texture
+      : control === 'bloques' ? this.compositor.blocksControl(stripes, p) : fullMilky;
+    const composed = this.compositor.render({ fullVideo: this.decks[0].texture, fullMilky, warpSource, stripes,
+      inkDripping: this.inkState?.output, params: p, fx: this.fx?.frame(),
+      warpTechnique: fxOn ? Math.max(0, WARP_TECHNIQUES.indexOf(this.params.get(this.kickWarp ? 'fx.warp.technique' : 'warp.technique'))) : 0,
+      warpBands: this.params.get('warp.bands') });
+    const view = this.videoCue || this.quilombo ? 'composition' : this.params.get('output.preview');
     let source = view === 'fullVideo' ? this.decks[0].texture : view === 'fullMilky' ? fullMilky
       : view === 'ink' ? finalState?.inkInput : view === 'distort' ? finalState?.distort
       : /^deck[0-5]$/.test(view) ? this.decks[Number(view.at(-1)) + 1].texture
       : A_IDS.includes(view) ? e.states.get(view)?.output : composed;
     source ||= e.dummy;
-    const master = this.params.get('output.blackout') || e.hostBlackout ? 0 : this.params.get('output.master') * (e.hostMaster ?? 1);
+    const master = this.outputMaster();
     const scale = Math.min(this.width / source.width, this.height / source.height);
     const width = view === 'composition' ? 1 : source.width * scale / this.width;
     const height = view === 'composition' ? 1 : source.height * scale / this.height;
@@ -398,8 +525,11 @@ export class Parte2System {
     this.engine.reset(); for (const deck of this.decks) deck.seek(deck.reverse ? deck.end : deck.start);
     this.inkState = null;
     this.time = 0; this.frames = 0; this.fullVideoFade = 0; this.accumulator = 0; this.rng = 0x638126ad; this.dirty = true;
+    enterShowBrightness(this, undefined, { restart: true });
   }
   runLook(name) {
+    this.releaseQuilomboCue();
+    this.releaseNamedVideoCue();
     this.controlMode = 'manual'; this.emit('control-mode', 'manual');
     this.params.set('scene.automation', false);
     this.params.set('output.preview', 'composition'); this.params.set('output.blackout', false);
@@ -418,6 +548,16 @@ export class Parte2System {
   }
   async connectMidi() { const devices = await this.midi.init(); this.emit('devices', devices); return devices; }
   armMidiShow() { armOriginalMidi(this); }
+  releaseNamedVideoCue() { return releaseNamedVideoCue(this); }
+  releaseQuilomboCue() {
+    if (!this.quilombo) return false;
+    const previous = this.quilombo; this.quilombo = null; previous.restore(); return true;
+  }
+  outputMaster() {
+    if (this.params.get('output.blackout') || this.engine.hostBlackout) return 0;
+    const fullShowBrightness = this.controlMode === 'show' && this.params.get('scene.current') >= 67;
+    return this.videoCue || this.quilombo || fullShowBrightness ? 1 : this.params.get('output.master') * (this.engine.hostMaster ?? 1);
+  }
   async useVvvvMidi() {
     this.armMidiShow(); this.midi.usePreferredInput(VVVV_MIDI_PORT);
     return this.connectMidi();
@@ -430,6 +570,8 @@ export class Parte2System {
     const message = Array.isArray(input) || ArrayBuffer.isView(input) ? normalizeMidiMessage(input, { deviceId: 'api' }) : input;
     if (!message) return [];
     const fired = this.mapper.dispatch(message);
+    if (message.kind === 'device' && message.action === 'disconnected') this.quilombo?.releaseDevice(message.deviceId);
+    if (message.kind === 'cc' && [120, 123].includes(message.cc)) this.quilombo?.releaseDevice(message.deviceId, message.channel);
     this.emit('midi', { msg: message, fired }); this.bus?.postMessage({ t: 'midi', msg: message, fired });
     return fired;
   }
@@ -473,14 +615,20 @@ export class Parte2System {
   scheduleSave() {
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
-      try { this.storage?.setItem(STORAGE, JSON.stringify({ version: 1, displayProfile: DISPLAY_PROFILE, parameters: this.params.snapshot({ persistent: true }), scenes: this.sceneSnapshots })); }
+      try { this.storage?.setItem(STORAGE, JSON.stringify({ version: 1, displayProfile: DISPLAY_PROFILE, parameters: persistentVideoCueParameters(this), scenes: this.sceneSnapshots })); }
       catch (error) { this.warning(`No se pudo guardar la sesión: ${error.message}`); }
     }, 250);
   }
-  exportSession() { return { version: 1, system: 'parte2', displayProfile: DISPLAY_PROFILE, parameters: this.params.snapshot({ persistent: true }), mappings: this.mapper.list(), scenes: this.sceneSnapshots }; }
+  exportSession() { return { version: 1, system: 'parte2', mappingVersion: MAPPINGS_VERSION, displayProfile: DISPLAY_PROFILE, parameters: persistentVideoCueParameters(this), mappings: this.mapper.list(), scenes: this.sceneSnapshots }; }
   importSession(data) {
     const validated = validateSession(migrateDisplayProfile(data), this.params);
-    if (validated.mappings) this.mapper.setMappings(validated.mappings, { persist: true });
+    this.releaseQuilomboCue();
+    this.releaseNamedVideoCue();
+    if (validated.mappings) {
+      const version = data.mappingVersion ?? 5;
+      const mappings = upgradeFinalOscMappings(upgradeFinalShowMappings(upgradeQuilomboMappings(validated.mappings, version), version), version);
+      this.mapper.setMappings(this.hosted ? hostedSceneMappings(mappings) : mappings, { persist: true });
+    }
     this.params.apply(validated.parameters, { source: 'import' });
     this.sceneSnapshots = validated.scenes; this.scheduleSave(); this.emit('session', this.exportSession());
   }

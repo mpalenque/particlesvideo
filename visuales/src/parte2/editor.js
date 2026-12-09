@@ -1,5 +1,6 @@
 import { createSystemParameters } from '../../vendor/parte2/system/registry.js';
 import { mountSystemUI } from '../../vendor/parte2/system/ui.js';
+import { MAPPINGS_VERSION } from '../../vendor/parte2/system/mappings.js';
 
 // Remote control only: no GPUDevice, Web MIDI access, audio or animation loop.
 const channel = new BroadcastChannel('vis-bus');
@@ -20,7 +21,7 @@ function call(method, ...args) {
 const send = (method, ...args) => { void call(method, ...args).catch(error => emit('warning', error.message)); };
 const params = createSystemParameters();
 const localSet = params.set.bind(params);
-let applying = false, ready = false, ui, mappings = [], devices = [];
+let applying = false, ready = false, ui, mappings = [], devices = [], midiStatus = null;
 let editorVisible = true;
 params.set = (id, value, meta) => {
   localSet(id, value, meta);
@@ -34,12 +35,12 @@ const system = {
     setMappings: rows => send('setMappings', rows),
     learn: id => send('learn', id), learnTarget: (...args) => send('learnTarget', ...args),
     cancelLearn: () => send('cancelLearn'), resetToDefault: () => send('resetMappings'),
-    exportJson: () => JSON.stringify({ version: 3, profile: 'parte2', mappings }, null, 2),
+    exportJson: () => JSON.stringify({ version: MAPPINGS_VERSION, profile: 'parte2', mappings }, null, 2),
     importJson: text => { const document = JSON.parse(text); return call('setMappings', Array.isArray(document) ? document : document.mappings); },
   },
   midi: {
     listInputs: () => devices, setEnabled: ids => send('setEnabled', ids),
-    status: () => ({ state: devices.some(d => d.listening) ? 'listening' : devices.length ? 'disabled' : 'missing',
+    status: () => midiStatus || ({ state: devices.some(d => d.listening) ? 'listening' : devices.length ? 'disabled' : 'missing',
       selectedNames: devices.filter(d => d.enabled).map(d => d.name), preferredName: 'Entradas del show principal', received: system.received || 0 }),
   },
   reset: () => call('reset'), capture: () => call('capture'),
@@ -58,6 +59,7 @@ function receiveState(state) {
   try { if (state.values) params.apply(state.values, { remote: true }); }
   finally { applying = false; }
   devices = state.midiInputs || devices;
+  midiStatus = state.midiStatus || midiStatus;
   system.stats = state.stats || system.stats; system.controlMode = state.controlMode || system.controlMode;
   if (state.manifest) system.manifest = state.manifest;
   if (state.session) {

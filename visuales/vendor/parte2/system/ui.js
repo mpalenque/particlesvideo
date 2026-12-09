@@ -1,5 +1,6 @@
 import { describeSource } from './mappings.js';
 import { mappingsToCSV, PUBLIC_MIDI_CSV_FILENAME } from './parameter-midi.js';
+import { parte2CueName, PARTE2_FIRST_CUE, PARTE2_LAST_CUE } from './named-video-cues.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => {
@@ -46,6 +47,7 @@ export function mountSystemUI(system) {
   const cleanups = [];
   const deckViews = [];
   const paramGroups = [];
+  let finalStatus;
   let tab = 'effects';
   let searching = false;
   let mappingPage = 0;
@@ -127,7 +129,7 @@ export function mountSystemUI(system) {
     if (spec.type === 'bool') input = checkbox(spec.id);
     else if (spec.type === 'enum') input = select(spec.id);
     else if (spec.type === 'action') {
-      input = button('Disparar', guard(() => trigger(spec.id, spec.id === 'scene.goto' ? params.get('scene.current') : undefined)));
+      input = button(spec.id === 'final.explode' ? 'Disparar explosión' : 'Disparar', guard(() => trigger(spec.id, spec.id === 'scene.goto' ? params.get('scene.current') : undefined)));
       input.dataset.param = spec.id;
     } else {
       const range = numberInput(spec.id, 'range'); range.setAttribute('aria-label', spec.label);
@@ -141,10 +143,14 @@ export function mountSystemUI(system) {
   }
   function buildParameters() {
     const groups = new Map();
+    const waterControls = ['composition.warp.amount', 'composition.warp.depth', 'composition.warp.shape',
+      'composition.warp.radius', 'composition.warp.enabled'];
     definitions.forEach(spec => {
-      const panel = spec.id.startsWith('composition.') ? 'transform' : 'effects';
-      const key = `${panel}:${spec.group || 'Sistema'}`;
-      if (!groups.has(key)) groups.set(key, { panel, title: spec.group || 'Sistema', specs: [] });
+      const water = waterControls.includes(spec.id);
+      const panel = spec.id.startsWith('composition.') && !water ? 'transform' : 'effects';
+      const title = spec.id === 'final.explode' || water ? 'Milky FINAL' : spec.group || 'Sistema';
+      const key = `${panel}:${title}`;
+      if (!groups.has(key)) groups.set(key, { panel, title, specs: [] });
       groups.get(key).specs.push(spec);
     });
     const priority = title => ({ 'Milky FINAL': 0, 'Mezcla': 1, 'Sistema': 2, 'Salida': 3, 'Deformación global': 0 }[title] ?? 10);
@@ -153,12 +159,36 @@ export function mountSystemUI(system) {
       heading.append(el('span', '', specs.length)); group.append(heading);
       group.open = title === 'Milky FINAL' || title === 'Deformación global';
       const body = el('div', 'param-group-body');
+      if (title === 'Milky FINAL') {
+        finalStatus = el('p', 'panel-note'); finalStatus.id = 'final-effect-status'; body.append(finalStatus);
+        const restoreFrame = button('Restaurar encuadre completo', () => {
+          for (const key of ['x', 'y', 'width', 'height', 'rotation']) {
+            const id = `composition.fullMilky.${key}`; write(id, defById.get(id).default);
+          }
+        });
+        restoreFrame.id = 'final-restore-frame'; body.append(restoreFrame);
+        const oscHelp = el('p', 'panel-note'); oscHelp.id = 'final-osc-controls'; body.append(oscHelp);
+        const refreshOsc = () => {
+          const rows = system.mapper.list().filter(row => row.source?.kind === 'osc' && row.enabled !== false);
+          const names = { 'composition.warp.amount': 'Agua / expansión', 'final.fx1': 'Deriva X / anillo',
+            'final.fx2': 'Flujo Y / profundidad', 'final.fx4': 'Ripple / líneas onduladas' };
+          oscHelp.textContent = Object.keys(names).map(id => {
+            const sources = rows.filter(row => row.target === id).map(row => row.source.address).join(', ');
+            return `${names[id]}: ${sources || 'sin OSC asignado'}`;
+          }).join(' · ') + '. OSC 0–1: /3 controla el ripple; /4, el agua suave. Profundidad, forma y radio ajustan el agua.';
+        };
+        on('mappings', refreshOsc); refreshOsc();
+        const order = ['final.explode', 'final.autoFx', 'final.fx4', ...waterControls, 'final.fx1', 'final.fx2', 'final.button', 'final.inkAuto', 'final.loop'];
+        specs.sort((a, b) => (order.indexOf(a.id) < 0 ? order.length : order.indexOf(a.id))
+          - (order.indexOf(b.id) < 0 ? order.length : order.indexOf(b.id)));
+      }
       const rows = specs.map(spec => ({ spec, element: parameterRow(spec) }));
       rows.forEach(({ element }) => body.append(element)); group.append(body);
       $(`${panel}-parameters`).append(group); paramGroups.push({ element: group, rows, panel, defaultOpen: group.open });
     });
     $('parameter-count').textContent = `${definitions.length} destinos`;
     ['transport.sync', 'transport.followMidi'].forEach(id => $('midi-clock-controls').append(parameterRow(defById.get(id))));
+    $('midi-clock-controls').append(el('p', 'panel-note', 'Las asignaciones automáticas de «Ampliación web» empiezan deshabilitadas. Activá sólo las que uses o asigná un control con M / Learn. Las notas y OSC de vvvv ya están activas.'));
     ['scene.current', 'scene.automation'].forEach(id => $('scene-controls').append(parameterRow(defById.get(id))));
   }
   function setTab(next) {
@@ -272,7 +302,7 @@ export function mountSystemUI(system) {
     const expected = total.expectedFrames ?? clips.reduce((sum, clip) => sum + (clip.frameCount || 0), 0);
     const complete = total.completeClips ?? clips.filter(clip => clipAvailability(clip).state === 'ready').length;
     const fallback = complete < clips.length && params.get('media.fallback');
-    $('media-summary').textContent = `${complete} / ${clips.length} secuencias completas · ${number(available)} frames disponibles${fallback ? ' · las faltantes se sustituyen (temporal)' : ''}`;
+    $('media-summary').textContent = `${complete} / ${clips.length} secuencias completas · ${number(available)} frames disponibles${fallback ? ' · las faltantes se sustituyen' : ''}`;
     const sources = (manifest.roots || []).filter(root => root.clips > 0).map(root => `${root.path} (${root.clips})`);
     $('catalog-summary').textContent = `${number(available)} de ${number(expected)} frames disponibles. ${complete} secuencias completas de ${clips.length}. ${fallback ? 'Las secuencias sin medios completos reproducen un sustituto; cada deck lo indica.' : 'Los frames faltantes se indican en cada deck.'}${sources.length ? ` Carpetas en uso: ${sources.join(' · ')}.` : ''}`;
     renderCatalog(); refreshDecks();
@@ -470,9 +500,37 @@ export function mountSystemUI(system) {
       node.classList.toggle('saved', Boolean(system.sceneSnapshots?.[scene]));
     });
   }
+  function refreshLooks() {
+    const fullVideo = params.get('composition.fullVideo.enabled') && params.get('mix.fullVideo') > 0;
+    const fullMilky = params.get('composition.fullMilky.enabled') && params.get('mix.fullMilky') > 0;
+    const stripes = kind => Array.from({ length: 6 }, (_, i) => Boolean(params.get('composition.stripes.enabled') && params.get(`mix.stripes.${i}.${kind}`) > 0));
+    const video = stripes('video'), milky = stripes('milky');
+    const onlyFull = !video.some(Boolean) && !milky.some(Boolean);
+    const visible = params.get('output.preview') === 'composition' && !params.get('output.blackout') && params.get('output.master') > 0;
+    const matches = {
+      final: onlyFull && fullMilky && !fullVideo && params.get('milky.full.preset') === 'final' && !params.get('milky.full.bypass'),
+      fullDDS: onlyFull && fullVideo && !fullMilky,
+      sixDDS: !fullMilky && !fullVideo && video.every(Boolean) && !milky.some(Boolean),
+      sixMilky: !fullMilky && !fullVideo && milky.every(Boolean) && !video.some(Boolean),
+      mixed: !fullMilky && fullVideo && milky.every(Boolean) && !video.some(Boolean),
+    };
+    document.querySelectorAll('[data-look]').forEach(node => {
+      const active = Boolean(visible && matches[node.dataset.look]);
+      node.classList.toggle('active', active); node.setAttribute('aria-pressed', String(active));
+    });
+  }
+  function refreshFinalStatus() {
+    if (!finalStatus) return;
+    const preset = prettyValue(params.get('milky.full.preset'));
+    const opacity = params.get('composition.fullMilky.enabled') ? Math.round(params.get('mix.fullMilky') * 100) : 0;
+    const ink = params.get('final.inkAuto') ? `automática${params.get('final.loop') ? ' · repetir' : ''}`
+      : `manual ${Math.round(params.get('final.inkProgress') * 100)}%`;
+    const height = Math.round(params.get('composition.fullMilky.height') / defById.get('composition.fullMilky.height').default * 100);
+    finalStatus.textContent = `Preset full: ${preset} · capa ${opacity}%${params.get('milky.full.bypass') ? ' · bypass DDS' : ''} · alto ${height}%. BOTON ${params.get('final.button') ? 'abierto' : 'cerrado'} · tinta ${ink}.`;
+  }
 
   buildParameters(); buildDecks();
-  $('media-fallback-control').append(check('Sustituir secuencias faltantes por una disponible (temporal)', checkbox('media.fallback')));
+  $('media-fallback-control').append(check('Sustituir secuencias faltantes por una disponible', checkbox('media.fallback')));
   observe('media.fallback', () => { if (system.manifest) refreshCatalog(); });
   $('mapping-target').append(...targetOptions()); $('mapping-target').value = 'final.fx1';
   toggleButton($('system-play'), 'transport.playing', 'Pausar', 'Reproducir');
@@ -483,6 +541,11 @@ export function mountSystemUI(system) {
   observe('scene.current', refreshScenes);
   observe('transport.playing', () => refreshStats());
   observe('output.resolution', value => { const [w, h] = String(value).split('x'); $('output-size').textContent = `${w} × ${h}`; });
+  for (const id of ['milky.full.preset', 'milky.full.bypass', 'mix.fullVideo', 'mix.fullMilky', 'composition.fullVideo.enabled',
+    'composition.fullMilky.enabled', 'composition.stripes.enabled', 'output.preview', 'output.blackout', 'output.master',
+    ...Array.from({ length: 6 }, (_, i) => [`mix.stripes.${i}.video`, `mix.stripes.${i}.milky`]).flat()]) observe(id, refreshLooks);
+  for (const id of ['milky.full.preset', 'milky.full.bypass', 'mix.fullMilky', 'composition.fullMilky.enabled',
+    'composition.fullMilky.height', 'final.button', 'final.inkAuto', 'final.loop', 'final.inkProgress']) observe(id, refreshFinalStatus);
   cleanups.push(params.onChange((id, value) => { bindings.get(id)?.forEach(fn => fn(value)); }));
   click('system-reset', () => system.reset());
   click('system-capture', async () => {
@@ -494,7 +557,8 @@ export function mountSystemUI(system) {
   const fullscreen = async () => document.fullscreenElement ? document.exitFullscreen() : $('system-stage').requestFullscreen();
   click('system-fullscreen', fullscreen);
   document.querySelectorAll('[data-look]').forEach(node => node.addEventListener('click', guard(async () => {
-    await system.runLook(node.dataset.look); document.querySelectorAll('[data-look]').forEach(other => other.classList.toggle('active', other === node));
+    await system.runLook(node.dataset.look); refreshLooks();
+    if (node.dataset.look === 'final') { $('parameter-search').value = ''; setTab('effects'); finalStatus.closest('details').open = true; }
   })));
   document.querySelectorAll('[data-action]').forEach(node => node.addEventListener('click', guard(() => trigger(node.dataset.action))));
   document.querySelectorAll('[data-tab]').forEach(node => {
@@ -564,8 +628,9 @@ export function mountSystemUI(system) {
     catch (error) { $('remap-status').textContent = safeText(error); throw error; }
     finally { node.disabled = false; }
   });
-  for (let scene = 60; scene <= 80; scene++) {
-    const node = button(scene, guard(() => trigger('scene.goto', scene))); node.dataset.scene = String(scene); $('scene-grid').append(node);
+  for (let scene = PARTE2_FIRST_CUE; scene <= PARTE2_LAST_CUE; scene++) {
+    const name = parte2CueName(scene);
+    const node = button(name ? `${scene} · ${name}` : scene, guard(() => trigger('scene.goto', scene))); node.dataset.scene = String(scene); $('scene-grid').append(node);
   }
   click('scene-save', () => { const scene = params.get('scene.current'); system.saveScene(scene); refreshScenes(); $('scene-status').textContent = `Escena ${scene} guardada.`; });
   click('scene-recall', () => {
@@ -586,7 +651,12 @@ export function mountSystemUI(system) {
   on('stats', refreshStats); on('devices', renderDevices); on('catalog', refreshCatalog); on('midi', monitor);
   on('midi-status', scheduleMidiStatus); on('control-mode', renderMidiStatus);
   on('mappings', renderMappings); on('scenes', refreshScenes); on('session', refreshScenes);
-  on('osc', state => { $('osc-status').textContent = state?.connected === false ? 'Receptor OSC desconectado.' : `OSC conectado${state?.port ? ` · UDP ${state.port}` : ''}`; });
+  on('osc', state => {
+    const ports = state?.udpPorts ?? (state?.port ? [state.port] : []);
+    $('osc-status').textContent = state?.connected === false ? 'Receptor OSC desconectado.'
+      : ports.length ? `OSC conectado · UDP ${ports.join(', ')}` : 'Bridge conectado · sin puertos OSC confirmados.';
+    if (state?.port && document.activeElement !== $('osc-port')) $('osc-port').value = state.port;
+  });
   on('error', error => {
     notify(error, true);
     if (error.fatal) { $('system-error').hidden = false; $('system-error-message').textContent = safeText(error); $('system-loading').hidden = true; }

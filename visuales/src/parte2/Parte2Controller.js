@@ -3,6 +3,7 @@ import { createParte2HostAdapter } from '../../vendor/parte2/system/host-adapter
 import { PreviewCapture } from '../radiance/PreviewCapture.js';
 import { parte2Number } from './scenes.js';
 import { prepareDDSCrop } from '../../vendor/parte2/system/dds-gpu-crop.js';
+import { scopedShowCue, PARTE2_FIRST_CUE, PARTE2_LAST_CUE } from '../../vendor/parte2/system/named-video-cues.js';
 
 export class Parte2Controller {
   static defineParams(params) {
@@ -52,7 +53,8 @@ export class Parte2Controller {
       s.mapper.autoOsc = false;
       this.unsubscribers = ['mappings', 'learn', 'scenes', 'session', 'catalog', 'control-mode', 'warning', 'error']
         .map(type => s.on(type, data => this.event(type, data)));
-      for (const id of ['1a', '3a', '2a', 'splash', 'full1', 'full3', 'full2', 'fullsplash', 'final', 'inkdripping']) s.engine.state(id);
+      // También el banco ikeda: si se aloja acá, el primer cue no paga la creación de texturas.
+      for (const id of ['1a', '3a', '2a', 'splash', 'full1', 'full3', 'full2', 'fullsplash', 'final', 'inkdripping', 'trama', 'barras', 'reticula']) s.engine.state(id);
       await s.prepare(1 / 60);
       s.render(0); await s.engine.device.queue.onSubmittedWorkDone();
       this.status = 'ready'; this.error = null;
@@ -67,6 +69,8 @@ export class Parte2Controller {
     if (number == null) {
       if (this.ownsFrame) {
         this.generation++; this.pending = null; this.queue = [];
+        this.system?.releaseNamedVideoCue?.();
+        this.system?.releaseQuilomboCue?.();
         this.system?.mapper.releaseAll(); this.adapter && (this.adapter.accumulator = 0);
         this.active = false; this.switching = false; this.elapsed = 0;
         this.canvas.style.visibility = 'hidden'; this.ctx.renderer.domElement.style.visibility = 'visible';
@@ -88,7 +92,7 @@ export class Parte2Controller {
     this.selection = (async () => {
       await this.prepare(); await this.ctx.engine.whenIdle();
       if (token !== this.generation) return;
-      if (entering && !options.parte2Manual) this.system.armMidiShow();
+      if (entering && !options.parte2Manual && !scopedShowCue(number)) this.system.armMidiShow();
       this.applyCue(number, options);
       this.ctx.scenes.goto(id, { ...options, parte2Ready: true });
       this.ctx.renderer.domElement.style.visibility = 'hidden';
@@ -104,7 +108,12 @@ export class Parte2Controller {
       this.system.controlMode = 'manual';
       this.system.params.trigger('scene.goto', number, { source: 'host-editor', hostCue: true });
     } else {
-      if (this.system.controlMode !== 'show') this.system.armMidiShow();
+      if (this.system.controlMode !== 'show') {
+        if (scopedShowCue(number)) {
+          // The dedicated cue owns its baseline and restores the preceding look.
+          this.system.controlMode = 'show'; this.system.emit('control-mode', 'show');
+        } else this.system.armMidiShow();
+      }
       this.system.params.trigger('scene.goto', number, { mappingId: 'vvvv.scene', source: 'host-cue', hostCue: true });
     }
   }
@@ -143,7 +152,8 @@ export class Parte2Controller {
     return { active: this.active, status: this.status, error: this.error, currentScene: this.ctx.scenes.current,
       values: s?.params.snapshot(), stats: { ...s?.stats, fps: this.active ? this.ctx.engine.fps : 0 },
       controlMode: s?.controlMode, midiInputs: this.ctx.midi?.list() || [],
-      osc: { connected: this.ctx.osc?.connected, port: this.ctx.osc?.udpPort },
+      midiStatus: this.ctx.midi?.status(),
+      osc: { connected: this.ctx.osc?.connected, port: this.ctx.osc?.udpPort, udpPorts: this.ctx.osc?.udpPorts },
       ...(full && s ? { registry: s.params.list(), manifest: s.manifest, session: s.exportSession() } : {}),
     };
   }
@@ -178,7 +188,7 @@ export class Parte2Controller {
         case 'saveScene': s.saveScene(...args); break;
         case 'recallScene': this.ctx.scenes.goto(`parte2:${Number(args[0])}`, { parte2Manual: true }); break;
         case 'runLook':
-          this.ctx.scenes.goto(`parte2:${Math.min(80, Math.max(60, s.params.get('scene.current')))}`, { parte2Manual: true });
+          this.ctx.scenes.goto(`parte2:${Math.min(PARTE2_LAST_CUE, Math.max(PARTE2_FIRST_CUE, s.params.get('scene.current')))}`, { parte2Manual: true });
           await this.selection; await this.ctx.engine.whenIdle(); s.runLook(args[0]); break;
         case 'useVvvvMidi': s.armMidiShow(); break;
         case 'reset': await this.ctx.engine.whenIdle(); s.reset(); break;

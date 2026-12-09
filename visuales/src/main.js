@@ -3,6 +3,7 @@ import { Params } from './core/Params.js';
 import { SceneManager } from './core/SceneManager.js';
 import { Engine } from './core/Engine.js';
 import { Keyboard } from './core/Keyboard.js';
+import { Fullscreen } from './core/Fullscreen.js';
 import { Settings } from './core/Settings.js';
 import { SceneBar } from './core/SceneBar.js';
 import { Layer2D } from './layers2d/Layer2D.js';
@@ -77,11 +78,17 @@ async function boot() {
   ctx.input = new ShowInputRouter(ctx);
 
   const midi = new MidiInput({
+    // MidiInput chooses one receiver per physical port and releases gates on loss.
+    activateAllInputs: true,
     onMessage: (msg) => ctx.input.dispatch(msg),
+    onReconnectNative: () => osc.reconnectMidi(),
     onInputsChange: (list) => bridge.midiInputs(list),
+    onStatus: (status) => { ctx.sceneBar?.updateMidi(status); bridge.midiStatus(status); },
   });
   const osc = new OscClient({
     onMessage: (msg) => ctx.input.dispatch(msg),
+    onMidi: (msg) => midi.receiveNative(msg),
+    onMidiStatus: (status) => midi.setNativeStatus(status),
     onStatus: (status) => bridge.oscStatus(status),
   });
 
@@ -90,16 +97,22 @@ async function boot() {
   Object.assign(ctx, { midi, osc });
   bridge.init();
 
-  await midi.init();
+  // Permission prompts and a temporarily unavailable driver cannot stop output.
+  void midi.init();
   osc.connect();
 
   const sceneBar = new SceneBar(ctx);
+  ctx.sceneBar = sceneBar;
   sceneBar.init();
+  const fullscreen = new Fullscreen();
+  ctx.fullscreen = fullscreen;
 
   new Keyboard(ctx, {
     onToggleFps: () => engine.toggleFps(),
     onToggleSceneBar: () => sceneBar.toggle(),
     onToggleNativeView: () => console.info(`[vis] vista ${view.toggleNative()}`),
+    onToggleFullscreen: () => fullscreen.toggle(),
+    onExitFullscreen: () => fullscreen.exit(),
   }).init();
 
   applyQualityPresets(params);

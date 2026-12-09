@@ -1,6 +1,6 @@
 # Referencia MIDI / OSC — Visuales LED
 
-Generado 7/9/2026, 11:16:51 desde el registro de parámetros.
+Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 
 ## Escenas
 
@@ -35,6 +35,27 @@ Generado 7/9/2026, 11:16:51 desde el registro de parámetros.
 | 27 | Libre 4 | Nota 27 ch10 |
 | 28 | Libre 5 | Nota 28 ch10 |
 | 29 | Libre 6 | Nota 29 ch10 |
+| parte2:60 | Parte 2 · 60 |  |
+| parte2:61 | Parte 2 · 61 |  |
+| parte2:62 | Parte 2 · 62 |  |
+| parte2:63 | Parte 2 · 63 |  |
+| parte2:64 | Parte 2 · 64 |  |
+| parte2:65 | Parte 2 · 65 |  |
+| parte2:66 | Parte 2 · 66 |  |
+| parte2:67 | Parte 2 · 67 |  |
+| parte2:68 | Parte 2 · 68 |  |
+| parte2:69 | Parte 2 · 69 |  |
+| parte2:70 | Parte 2 · 70 |  |
+| parte2:71 | Parte 2 · 71 |  |
+| parte2:72 | Parte 2 · 72 |  |
+| parte2:73 | Parte 2 · 73 |  |
+| parte2:74 | Parte 2 · 74 |  |
+| parte2:75 | Parte 2 · 75 |  |
+| parte2:76 | Parte 2 · 76 |  |
+| parte2:77 | Parte 2 · 77 |  |
+| parte2:78 | Parte 2 · 78 |  |
+| parte2:79 | Parte 2 · 79 |  |
+| parte2:80 | Parte 2 · 80 |  |
 
 ## Parámetros y acciones
 
@@ -78,7 +99,7 @@ Generado 7/9/2026, 11:16:51 desde el registro de parámetros.
 
 | id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
 |---|---|---|---|---|---|---|
-| `scene.current` | Escena actual | enum | 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12 \| 13 \| 14 \| 15 \| 16 \| 17 \| 18 \| 19 \| 20 \| 21 \| 22 \| 23 \| 24 \| 25 \| 26 \| 27 \| 28 \| 29 | `/p/scene/current` | `/pn/scene/current` |  |
+| `scene.current` | Escena actual | enum | 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12 \| 13 \| 14 \| 15 \| 16 \| 17 \| 18 \| 19 \| 20 \| 21 \| 22 \| 23 \| 24 \| 25 \| 26 \| 27 \| 28 \| 29 \| parte2:60 \| parte2:61 \| parte2:62 \| parte2:63 \| parte2:64 \| parte2:65 \| parte2:66 \| parte2:67 \| parte2:68 \| parte2:69 \| parte2:70 \| parte2:71 \| parte2:72 \| parte2:73 \| parte2:74 \| parte2:75 \| parte2:76 \| parte2:77 \| parte2:78 \| parte2:79 \| parte2:80 | `/p/scene/current` | `/pn/scene/current` |  |
 | `scene.goto` | Ir a escena | acción | id de escena | `/a/scene/goto` |  | Nota 1 ch10, Nota 2 ch10, Nota 3 ch10, Nota 4 ch10, Nota 5 ch10, Nota 6 ch10, Nota 7 ch10, Nota 8 ch10, Nota 9 ch10, Nota 10 ch10, Nota 11 ch10, Nota 12 ch10, Nota 13 ch10, Nota 14 ch10, Nota 15 ch10, Nota 16 ch10, Nota 17 ch10, Nota 18 ch10, Nota 19 ch10, Nota 20 ch10, Nota 21 ch10, Nota 22 ch10, Nota 23 ch10, Nota 24 ch10, Nota 25 ch10, Nota 26 ch10, Nota 27 ch10, Nota 28 ch10, Nota 29 ch10 |
 | `scene.next` | Escena siguiente | acción |  | `/a/scene/next` |  |  |
 | `scene.prev` | Escena anterior | acción |  | `/a/scene/prev` |  |  |
@@ -538,6 +559,756 @@ Generado 7/9/2026, 11:16:51 desde el registro de parámetros.
 | `fluids.seq.flip` | Sortear qué losetas emiten (sin destello) · final reactivo (26) | acción |  | `/a/fluids/seq/flip` |  | Nota 38 ch2 |
 | `fluids.seq.clear` | Borrar losetas · final reactivo (26) | acción |  | `/a/fluids/seq/clear` |  |  |
 | `fluids.seq.reset` | Vaciar el fluido · final reactivo (26) | acción |  | `/a/fluids/seq/reset` |  |  |
+
+### Parte 2 / Sistema
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.transport.playing` | Reproducir | bool | false \| true | `/p/parte2/transport/playing` | `/pn/parte2/transport/playing` |  |
+| `parte2.transport.rate` | Pasos de efectos / s | enum | 30 \| 60 \| 120 | `/p/parte2/transport/rate` | `/pn/parte2/transport/rate` |  |
+| `parte2.transport.bpm` | Tempo | float | 20 .. 300 | `/p/parte2/transport/bpm` | `/pn/parte2/transport/bpm` |  |
+| `parte2.transport.sync` | Reloj | enum | internal \| midi | `/p/parte2/transport/sync` | `/pn/parte2/transport/sync` |  |
+| `parte2.transport.followMidi` | Seguir Start / Stop MIDI | bool | false \| true | `/p/parte2/transport/followMidi` | `/pn/parte2/transport/followMidi` |  |
+| `parte2.scene.current` | Escena vvvv | int | 0 .. 127 | `/p/parte2/scene/current` | `/pn/parte2/scene/current` |  |
+| `parte2.scene.automation` | Automatización original por escena | bool | false \| true | `/p/parte2/scene/automation` | `/pn/parte2/scene/automation` |  |
+
+### Parte 2 / Salida
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.output.resolution` | Resolución de salida | enum | 2688x1008 \| 1920x600 \| 3840x1200 \| 5760x1800 \| 3840x2160 | `/p/parte2/output/resolution` | `/pn/parte2/output/resolution` |  |
+| `parte2.output.master` | Master | float | 0 .. 1 | `/p/parte2/output/master` | `/pn/parte2/output/master` |  |
+| `parte2.output.blackout` | Blackout | bool | false \| true | `/p/parte2/output/blackout` | `/pn/parte2/output/blackout` |  |
+| `parte2.output.preview` | Vista | enum | composition \| fullVideo \| fullMilky \| ink \| distort \| 1a \| 3a \| 2a \| splash \| deck0 \| deck1 \| deck2 \| deck3 \| deck4 \| deck5 | `/p/parte2/output/preview` | `/pn/parte2/output/preview` |  |
+| `parte2.composition.view.mode` | Encuadre | enum | show-strip \| reference | `/p/parte2/composition/view/mode` | `/pn/parte2/composition/view/mode` |  |
+| `parte2.composition.view.x` | Cámara X | float | -2 .. 2 | `/p/parte2/composition/view/x` | `/pn/parte2/composition/view/x` |  |
+| `parte2.composition.view.y` | Cámara Y | float | -2 .. 2 | `/p/parte2/composition/view/y` | `/pn/parte2/composition/view/y` |  |
+| `parte2.composition.view.scaleX` | Escala de cámara X | float | 0.1 .. 4 | `/p/parte2/composition/view/scaleX` | `/pn/parte2/composition/view/scaleX` |  |
+| `parte2.composition.view.scaleY` | Escala de cámara Y | float | 0.1 .. 4 | `/p/parte2/composition/view/scaleY` | `/pn/parte2/composition/view/scaleY` |  |
+| `parte2.composition.view.outputX` | Salida X | float | -2 .. 2 | `/p/parte2/composition/view/outputX` | `/pn/parte2/composition/view/outputX` |  |
+| `parte2.composition.view.outputY` | Salida Y | float | -2 .. 2 | `/p/parte2/composition/view/outputY` | `/pn/parte2/composition/view/outputY` |  |
+| `parte2.composition.view.outputScaleX` | Escala de salida X | float | 0.1 .. 3 | `/p/parte2/composition/view/outputScaleX` | `/pn/parte2/composition/view/outputScaleX` |  |
+| `parte2.composition.view.outputScaleY` | Escala de salida Y | float | 0.1 .. 3 | `/p/parte2/composition/view/outputScaleY` | `/pn/parte2/composition/view/outputScaleY` |  |
+
+### Parte 2 / Mezcla
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.mix.fullVideo` | DDS completo | float | 0 .. 1 | `/p/parte2/mix/fullVideo` | `/pn/parte2/mix/fullVideo` |  |
+| `parte2.mix.fullVideoAttack` | Ataque de brillo DDS full (s) | float | 0 .. 120 | `/p/parte2/mix/fullVideoAttack` | `/pn/parte2/mix/fullVideoAttack` |  |
+| `parte2.mix.fullVideoDecay` | Caída de brillo DDS full (s) | float | 0 .. 60 | `/p/parte2/mix/fullVideoDecay` | `/pn/parte2/mix/fullVideoDecay` |  |
+| `parte2.mix.fullMilky` | Milky completo | float | 0 .. 1 | `/p/parte2/mix/fullMilky` | `/pn/parte2/mix/fullMilky` |  |
+| `parte2.milky.full.preset` | Milky full | enum | full1 \| full3 \| full2 \| fullsplash \| final | `/p/parte2/milky/full/preset` | `/pn/parte2/milky/full/preset` |  |
+| `parte2.milky.externalSeed` | DDS como entrada Milky full | bool | false \| true | `/p/parte2/milky/externalSeed` | `/pn/parte2/milky/externalSeed` |  |
+| `parte2.milky.full.ddsBlend` | Exclusion con DDS | float | 0 .. 1 | `/p/parte2/milky/full/ddsBlend` | `/pn/parte2/milky/full/ddsBlend` |  |
+| `parte2.milky.full.ddsContrast` | Contraste de DDS en Milky | float | -2 .. 4 | `/p/parte2/milky/full/ddsContrast` | `/pn/parte2/milky/full/ddsContrast` |  |
+| `parte2.milky.full.bypass` | Bypass Milky full | bool | false \| true | `/p/parte2/milky/full/bypass` | `/pn/parte2/milky/full/bypass` |  |
+| `parte2.milky.autoSeed` | Semillas automáticas | bool | false \| true | `/p/parte2/milky/autoSeed` | `/pn/parte2/milky/autoSeed` |  |
+| `parte2.milky.warp` | Multiplicador deformación | float | 0 .. 2 | `/p/parte2/milky/warp` | `/pn/parte2/milky/warp` |  |
+| `parte2.milky.detail` | Multiplicador detalle | float | 0 .. 2 | `/p/parte2/milky/detail` | `/pn/parte2/milky/detail` |  |
+
+### Parte 2 / Medios
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.media.fallback` | Sustituir secuencias DDS faltantes | bool | false \| true | `/p/parte2/media/fallback` | `/pn/parte2/media/fallback` |  |
+
+### Parte 2 / Tinta / INK
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.ink.enabled` | INK dripping | bool | false \| true | `/p/parte2/ink/enabled` | `/pn/parte2/ink/enabled` |  |
+| `parte2.ink.opacity` | Opacidad INK | float | 0 .. 1 | `/p/parte2/ink/opacity` | `/pn/parte2/ink/opacity` |  |
+| `parte2.ink.attack` | Ataque de tinta (s) | float | 0.05 .. 60 | `/p/parte2/ink/attack` | `/pn/parte2/ink/attack` |  |
+| `parte2.ink.decay` | Caída de tinta (s) | float | 0 .. 60 | `/p/parte2/ink/decay` | `/pn/parte2/ink/decay` |  |
+| `parte2.ink.hold` | Duración del disparo (s) | float | 0.05 .. 30 | `/p/parte2/ink/hold` | `/pn/parte2/ink/hold` |  |
+| `parte2.ink.resetHold` | Reset de Growth (s) | float | 0 .. 1 | `/p/parte2/ink/resetHold` | `/pn/parte2/ink/resetHold` |  |
+| `parte2.ink.hideBrush` | Growth · ocultar pincel | bool | false \| true | `/p/parte2/ink/hideBrush` | `/pn/parte2/ink/hideBrush` |  |
+| `parte2.ink.verticalScale` | Flujo vertical | float | -0.2 .. 0.2 | `/p/parte2/ink/verticalScale` | `/pn/parte2/ink/verticalScale` |  |
+| `parte2.ink.verticalFeedback` | Feedback vertical | float | 0 .. 1 | `/p/parte2/ink/verticalFeedback` | `/pn/parte2/ink/verticalFeedback` |  |
+| `parte2.ink.inkDepth` | Normal tinta · profundidad | float | -4 .. 4 | `/p/parte2/ink/inkDepth` | `/pn/parte2/ink/inkDepth` |  |
+| `parte2.ink.inkDisplace` | Desplazamiento tinta | float | -2 .. 2 | `/p/parte2/ink/inkDisplace` | `/pn/parte2/ink/inkDisplace` |  |
+| `parte2.ink.hsvAmount` | UnsharpHSV · intensidad | float | 0 .. 5 | `/p/parte2/ink/hsvAmount` | `/pn/parte2/ink/hsvAmount` |  |
+| `parte2.ink.hsvShape` | UnsharpHSV · escala | float | -3 .. 3 | `/p/parte2/ink/hsvShape` | `/pn/parte2/ink/hsvShape` |  |
+| `parte2.ink.hsvHue` | UnsharpHSV · matiz | float | -3 .. 3 | `/p/parte2/ink/hsvHue` | `/pn/parte2/ink/hsvHue` |  |
+| `parte2.ink.hsvSaturation` | UnsharpHSV · saturación | float | 0 .. 3 | `/p/parte2/ink/hsvSaturation` | `/pn/parte2/ink/hsvSaturation` |  |
+| `parte2.ink.growthSpeed` | Growth · velocidad | float | 0 .. 300 | `/p/parte2/ink/growthSpeed` | `/pn/parte2/ink/growthSpeed` |  |
+| `parte2.ink.growthFade` | Growth · caída | float | 0 .. 5 | `/p/parte2/ink/growthFade` | `/pn/parte2/ink/growthFade` |  |
+| `parte2.ink.growthShape` | Growth · forma | float | -2 .. 2 | `/p/parte2/ink/growthShape` | `/pn/parte2/ink/growthShape` |  |
+| `parte2.ink.growthEdge` | Growth · borde | float | 0.1 .. 8 | `/p/parte2/ink/growthEdge` | `/pn/parte2/ink/growthEdge` |  |
+| `parte2.ink.growthTranslate` | Growth · traslación X | float | -0.02 .. 0.02 | `/p/parte2/ink/growthTranslate` | `/pn/parte2/ink/growthTranslate` |  |
+| `parte2.ink.growthDisplace` | Growth · desplazamiento | float | -2 .. 2 | `/p/parte2/ink/growthDisplace` | `/pn/parte2/ink/growthDisplace` |  |
+| `parte2.ink.inputBlack` | Levels · negro entrada | float | 0 .. 0.99 | `/p/parte2/ink/inputBlack` | `/pn/parte2/ink/inputBlack` |  |
+| `parte2.ink.outputBlack` | Levels · negro salida | float | 0 .. 1 | `/p/parte2/ink/outputBlack` | `/pn/parte2/ink/outputBlack` |  |
+
+### Parte 2 / Mezcla de bloques
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.mix.stripes.0.video` | DDS bloque 1 | float | 0 .. 1 | `/p/parte2/mix/stripes/0/video` | `/pn/parte2/mix/stripes/0/video` |  |
+| `parte2.mix.stripes.0.milky` | Milky bloque 1 | float | 0 .. 1 | `/p/parte2/mix/stripes/0/milky` | `/pn/parte2/mix/stripes/0/milky` |  |
+| `parte2.milky.stripes.0.preset` | Preset bloque 1 | int | 0 .. 3 | `/p/parte2/milky/stripes/0/preset` | `/pn/parte2/milky/stripes/0/preset` |  |
+| `parte2.mix.stripes.1.video` | DDS bloque 2 | float | 0 .. 1 | `/p/parte2/mix/stripes/1/video` | `/pn/parte2/mix/stripes/1/video` |  |
+| `parte2.mix.stripes.1.milky` | Milky bloque 2 | float | 0 .. 1 | `/p/parte2/mix/stripes/1/milky` | `/pn/parte2/mix/stripes/1/milky` |  |
+| `parte2.milky.stripes.1.preset` | Preset bloque 2 | int | 0 .. 3 | `/p/parte2/milky/stripes/1/preset` | `/pn/parte2/milky/stripes/1/preset` |  |
+| `parte2.mix.stripes.2.video` | DDS bloque 3 | float | 0 .. 1 | `/p/parte2/mix/stripes/2/video` | `/pn/parte2/mix/stripes/2/video` |  |
+| `parte2.mix.stripes.2.milky` | Milky bloque 3 | float | 0 .. 1 | `/p/parte2/mix/stripes/2/milky` | `/pn/parte2/mix/stripes/2/milky` |  |
+| `parte2.milky.stripes.2.preset` | Preset bloque 3 | int | 0 .. 3 | `/p/parte2/milky/stripes/2/preset` | `/pn/parte2/milky/stripes/2/preset` |  |
+| `parte2.mix.stripes.3.video` | DDS bloque 4 | float | 0 .. 1 | `/p/parte2/mix/stripes/3/video` | `/pn/parte2/mix/stripes/3/video` |  |
+| `parte2.mix.stripes.3.milky` | Milky bloque 4 | float | 0 .. 1 | `/p/parte2/mix/stripes/3/milky` | `/pn/parte2/mix/stripes/3/milky` |  |
+| `parte2.milky.stripes.3.preset` | Preset bloque 4 | int | 0 .. 3 | `/p/parte2/milky/stripes/3/preset` | `/pn/parte2/milky/stripes/3/preset` |  |
+| `parte2.mix.stripes.4.video` | DDS bloque 5 | float | 0 .. 1 | `/p/parte2/mix/stripes/4/video` | `/pn/parte2/mix/stripes/4/video` |  |
+| `parte2.mix.stripes.4.milky` | Milky bloque 5 | float | 0 .. 1 | `/p/parte2/mix/stripes/4/milky` | `/pn/parte2/mix/stripes/4/milky` |  |
+| `parte2.milky.stripes.4.preset` | Preset bloque 5 | int | 0 .. 3 | `/p/parte2/milky/stripes/4/preset` | `/pn/parte2/milky/stripes/4/preset` |  |
+| `parte2.mix.stripes.5.video` | DDS bloque 6 | float | 0 .. 1 | `/p/parte2/mix/stripes/5/video` | `/pn/parte2/mix/stripes/5/video` |  |
+| `parte2.mix.stripes.5.milky` | Milky bloque 6 | float | 0 .. 1 | `/p/parte2/mix/stripes/5/milky` | `/pn/parte2/mix/stripes/5/milky` |  |
+| `parte2.milky.stripes.5.preset` | Preset bloque 6 | int | 0 .. 3 | `/p/parte2/milky/stripes/5/preset` | `/pn/parte2/milky/stripes/5/preset` |  |
+
+### Parte 2 / Señales originales
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.graphics.blocks.0` | bOTON GRI 1 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/0` | `/pn/parte2/graphics/blocks/0` |  |
+| `parte2.graphics.blocks.1` | bOTON GRI 2 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/1` | `/pn/parte2/graphics/blocks/1` |  |
+| `parte2.graphics.blocks.2` | bOTON GRI 3 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/2` | `/pn/parte2/graphics/blocks/2` |  |
+| `parte2.graphics.blocks.3` | bOTON GRI 4 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/3` | `/pn/parte2/graphics/blocks/3` |  |
+| `parte2.graphics.blocks.4` | bOTON GRI 5 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/4` | `/pn/parte2/graphics/blocks/4` |  |
+| `parte2.graphics.blocks.5` | bOTON GRI 6 · señal publicada | bool | false \| true | `/p/parte2/graphics/blocks/5` | `/pn/parte2/graphics/blocks/5` |  |
+
+### Parte 2 / Player full
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.player.full.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/player/full/clip` | `/pn/parte2/player/full/clip` |  |
+| `parte2.player.full.playing` | Reproducir | bool | false \| true | `/p/parte2/player/full/playing` | `/pn/parte2/player/full/playing` |  |
+| `parte2.player.full.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/player/full/speed` | `/pn/parte2/player/full/speed` |  |
+| `parte2.player.full.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/player/full/slow` | `/pn/parte2/player/full/slow` |  |
+| `parte2.player.full.start` | Entrada | float | 0 .. 1 | `/p/parte2/player/full/start` | `/pn/parte2/player/full/start` |  |
+| `parte2.player.full.end` | Salida | float | 0 .. 1 | `/p/parte2/player/full/end` | `/pn/parte2/player/full/end` |  |
+| `parte2.player.full.seek` | Posición | float | 0 .. 1 | `/p/parte2/player/full/seek` | `/pn/parte2/player/full/seek` |  |
+| `parte2.player.full.loop` | Loop | bool | false \| true | `/p/parte2/player/full/loop` | `/pn/parte2/player/full/loop` |  |
+| `parte2.player.full.reverse` | Reversa | bool | false \| true | `/p/parte2/player/full/reverse` | `/pn/parte2/player/full/reverse` |  |
+| `parte2.player.full.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/player/full/pingpong` | `/pn/parte2/player/full/pingpong` |  |
+
+### Parte 2 / Player bloque 1
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.0.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/0/clip` | `/pn/parte2/players/0/clip` |  |
+| `parte2.players.0.playing` | Reproducir | bool | false \| true | `/p/parte2/players/0/playing` | `/pn/parte2/players/0/playing` |  |
+| `parte2.players.0.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/0/speed` | `/pn/parte2/players/0/speed` |  |
+| `parte2.players.0.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/0/slow` | `/pn/parte2/players/0/slow` |  |
+| `parte2.players.0.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/0/start` | `/pn/parte2/players/0/start` |  |
+| `parte2.players.0.end` | Salida | float | 0 .. 1 | `/p/parte2/players/0/end` | `/pn/parte2/players/0/end` |  |
+| `parte2.players.0.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/0/seek` | `/pn/parte2/players/0/seek` |  |
+| `parte2.players.0.loop` | Loop | bool | false \| true | `/p/parte2/players/0/loop` | `/pn/parte2/players/0/loop` |  |
+| `parte2.players.0.reverse` | Reversa | bool | false \| true | `/p/parte2/players/0/reverse` | `/pn/parte2/players/0/reverse` |  |
+| `parte2.players.0.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/0/pingpong` | `/pn/parte2/players/0/pingpong` |  |
+
+### Parte 2 / Player bloque 2
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.1.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/1/clip` | `/pn/parte2/players/1/clip` |  |
+| `parte2.players.1.playing` | Reproducir | bool | false \| true | `/p/parte2/players/1/playing` | `/pn/parte2/players/1/playing` |  |
+| `parte2.players.1.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/1/speed` | `/pn/parte2/players/1/speed` |  |
+| `parte2.players.1.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/1/slow` | `/pn/parte2/players/1/slow` |  |
+| `parte2.players.1.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/1/start` | `/pn/parte2/players/1/start` |  |
+| `parte2.players.1.end` | Salida | float | 0 .. 1 | `/p/parte2/players/1/end` | `/pn/parte2/players/1/end` |  |
+| `parte2.players.1.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/1/seek` | `/pn/parte2/players/1/seek` |  |
+| `parte2.players.1.loop` | Loop | bool | false \| true | `/p/parte2/players/1/loop` | `/pn/parte2/players/1/loop` |  |
+| `parte2.players.1.reverse` | Reversa | bool | false \| true | `/p/parte2/players/1/reverse` | `/pn/parte2/players/1/reverse` |  |
+| `parte2.players.1.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/1/pingpong` | `/pn/parte2/players/1/pingpong` |  |
+
+### Parte 2 / Player bloque 3
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.2.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/2/clip` | `/pn/parte2/players/2/clip` |  |
+| `parte2.players.2.playing` | Reproducir | bool | false \| true | `/p/parte2/players/2/playing` | `/pn/parte2/players/2/playing` |  |
+| `parte2.players.2.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/2/speed` | `/pn/parte2/players/2/speed` |  |
+| `parte2.players.2.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/2/slow` | `/pn/parte2/players/2/slow` |  |
+| `parte2.players.2.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/2/start` | `/pn/parte2/players/2/start` |  |
+| `parte2.players.2.end` | Salida | float | 0 .. 1 | `/p/parte2/players/2/end` | `/pn/parte2/players/2/end` |  |
+| `parte2.players.2.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/2/seek` | `/pn/parte2/players/2/seek` |  |
+| `parte2.players.2.loop` | Loop | bool | false \| true | `/p/parte2/players/2/loop` | `/pn/parte2/players/2/loop` |  |
+| `parte2.players.2.reverse` | Reversa | bool | false \| true | `/p/parte2/players/2/reverse` | `/pn/parte2/players/2/reverse` |  |
+| `parte2.players.2.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/2/pingpong` | `/pn/parte2/players/2/pingpong` |  |
+
+### Parte 2 / Player bloque 4
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.3.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/3/clip` | `/pn/parte2/players/3/clip` |  |
+| `parte2.players.3.playing` | Reproducir | bool | false \| true | `/p/parte2/players/3/playing` | `/pn/parte2/players/3/playing` |  |
+| `parte2.players.3.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/3/speed` | `/pn/parte2/players/3/speed` |  |
+| `parte2.players.3.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/3/slow` | `/pn/parte2/players/3/slow` |  |
+| `parte2.players.3.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/3/start` | `/pn/parte2/players/3/start` |  |
+| `parte2.players.3.end` | Salida | float | 0 .. 1 | `/p/parte2/players/3/end` | `/pn/parte2/players/3/end` |  |
+| `parte2.players.3.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/3/seek` | `/pn/parte2/players/3/seek` |  |
+| `parte2.players.3.loop` | Loop | bool | false \| true | `/p/parte2/players/3/loop` | `/pn/parte2/players/3/loop` |  |
+| `parte2.players.3.reverse` | Reversa | bool | false \| true | `/p/parte2/players/3/reverse` | `/pn/parte2/players/3/reverse` |  |
+| `parte2.players.3.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/3/pingpong` | `/pn/parte2/players/3/pingpong` |  |
+
+### Parte 2 / Player bloque 5
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.4.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/4/clip` | `/pn/parte2/players/4/clip` |  |
+| `parte2.players.4.playing` | Reproducir | bool | false \| true | `/p/parte2/players/4/playing` | `/pn/parte2/players/4/playing` |  |
+| `parte2.players.4.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/4/speed` | `/pn/parte2/players/4/speed` |  |
+| `parte2.players.4.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/4/slow` | `/pn/parte2/players/4/slow` |  |
+| `parte2.players.4.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/4/start` | `/pn/parte2/players/4/start` |  |
+| `parte2.players.4.end` | Salida | float | 0 .. 1 | `/p/parte2/players/4/end` | `/pn/parte2/players/4/end` |  |
+| `parte2.players.4.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/4/seek` | `/pn/parte2/players/4/seek` |  |
+| `parte2.players.4.loop` | Loop | bool | false \| true | `/p/parte2/players/4/loop` | `/pn/parte2/players/4/loop` |  |
+| `parte2.players.4.reverse` | Reversa | bool | false \| true | `/p/parte2/players/4/reverse` | `/pn/parte2/players/4/reverse` |  |
+| `parte2.players.4.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/4/pingpong` | `/pn/parte2/players/4/pingpong` |  |
+
+### Parte 2 / Player bloque 6
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.players.5.clip` | Secuencia | int | 0 .. 67 | `/p/parte2/players/5/clip` | `/pn/parte2/players/5/clip` |  |
+| `parte2.players.5.playing` | Reproducir | bool | false \| true | `/p/parte2/players/5/playing` | `/pn/parte2/players/5/playing` |  |
+| `parte2.players.5.speed` | Velocidad | float | 0 .. 4 | `/p/parte2/players/5/speed` | `/pn/parte2/players/5/speed` |  |
+| `parte2.players.5.slow` | Tiempo extra del ciclo (s) | float | 0 .. 60 | `/p/parte2/players/5/slow` | `/pn/parte2/players/5/slow` |  |
+| `parte2.players.5.start` | Entrada | float | 0 .. 1 | `/p/parte2/players/5/start` | `/pn/parte2/players/5/start` |  |
+| `parte2.players.5.end` | Salida | float | 0 .. 1 | `/p/parte2/players/5/end` | `/pn/parte2/players/5/end` |  |
+| `parte2.players.5.seek` | Posición | float | 0 .. 1 | `/p/parte2/players/5/seek` | `/pn/parte2/players/5/seek` |  |
+| `parte2.players.5.loop` | Loop | bool | false \| true | `/p/parte2/players/5/loop` | `/pn/parte2/players/5/loop` |  |
+| `parte2.players.5.reverse` | Reversa | bool | false \| true | `/p/parte2/players/5/reverse` | `/pn/parte2/players/5/reverse` |  |
+| `parte2.players.5.pingpong` | Ping-pong | bool | false \| true | `/p/parte2/players/5/pingpong` | `/pn/parte2/players/5/pingpong` |  |
+
+### Parte 2 / Milky FINAL
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.final.fx1` | FX1 · deriva X / anillo | float | 0 .. 1 | `/p/parte2/final/fx1` | `/pn/parte2/final/fx1` |  |
+| `parte2.final.fx2` | FX2 · deriva Y / profundidad | float | 0 .. 1 | `/p/parte2/final/fx2` | `/pn/parte2/final/fx2` |  |
+| `parte2.final.fx4` | FX4 · desplazamiento final | float | 0 .. 1 | `/p/parte2/final/fx4` | `/pn/parte2/final/fx4` |  |
+| `parte2.final.button` | BOTON · feedback activo | bool | false \| true | `/p/parte2/final/button` | `/pn/parte2/final/button` |  |
+| `parte2.final.loop` | Repetir tinta | bool | false \| true | `/p/parte2/final/loop` | `/pn/parte2/final/loop` |  |
+| `parte2.final.flash` | Contraste pulsante | bool | false \| true | `/p/parte2/final/flash` | `/pn/parte2/final/flash` |  |
+| `parte2.final.inkAuto` | Reproducir tinta | bool | false \| true | `/p/parte2/final/inkAuto` | `/pn/parte2/final/inkAuto` |  |
+| `parte2.final.inkProgress` | Posición de tinta | float | 0 .. 1 | `/p/parte2/final/inkProgress` | `/pn/parte2/final/inkProgress` |  |
+| `parte2.final.attack` | Ataque tinta (s) | float | 0.05 .. 30 | `/p/parte2/final/attack` | `/pn/parte2/final/attack` |  |
+| `parte2.final.loopDuration` | Ciclo tinta (s) | float | 0.1 .. 60 | `/p/parte2/final/loopDuration` | `/pn/parte2/final/loopDuration` |  |
+| `parte2.final.verticalScale` | Flujo vertical | float | -0.2 .. 0.2 | `/p/parte2/final/verticalScale` | `/pn/parte2/final/verticalScale` |  |
+| `parte2.final.verticalFeedback` | Feedback vertical | float | 0 .. 1 | `/p/parte2/final/verticalFeedback` | `/pn/parte2/final/verticalFeedback` |  |
+| `parte2.final.inkDepth` | Normal tinta · profundidad | float | -4 .. 4 | `/p/parte2/final/inkDepth` | `/pn/parte2/final/inkDepth` |  |
+| `parte2.final.inkDisplace` | Desplazamiento tinta | float | -2 .. 2 | `/p/parte2/final/inkDisplace` | `/pn/parte2/final/inkDisplace` |  |
+| `parte2.final.hsvAmount` | UnsharpHSV · intensidad | float | 0 .. 5 | `/p/parte2/final/hsvAmount` | `/pn/parte2/final/hsvAmount` |  |
+| `parte2.final.hsvShape` | UnsharpHSV · escala | float | -3 .. 3 | `/p/parte2/final/hsvShape` | `/pn/parte2/final/hsvShape` |  |
+| `parte2.final.hsvHue` | UnsharpHSV · matiz | float | -3 .. 3 | `/p/parte2/final/hsvHue` | `/pn/parte2/final/hsvHue` |  |
+| `parte2.final.hsvSaturation` | UnsharpHSV · saturación | float | 0 .. 3 | `/p/parte2/final/hsvSaturation` | `/pn/parte2/final/hsvSaturation` |  |
+| `parte2.final.growthSpeed` | Growth · velocidad | float | 0 .. 300 | `/p/parte2/final/growthSpeed` | `/pn/parte2/final/growthSpeed` |  |
+| `parte2.final.growthFade` | Growth · caída | float | 0 .. 5 | `/p/parte2/final/growthFade` | `/pn/parte2/final/growthFade` |  |
+| `parte2.final.growthShape` | Growth · forma | float | -2 .. 2 | `/p/parte2/final/growthShape` | `/pn/parte2/final/growthShape` |  |
+| `parte2.final.growthEdge` | Growth · borde | float | 0.1 .. 8 | `/p/parte2/final/growthEdge` | `/pn/parte2/final/growthEdge` |  |
+| `parte2.final.growthTranslate` | Growth · traslación X | float | -0.02 .. 0.02 | `/p/parte2/final/growthTranslate` | `/pn/parte2/final/growthTranslate` |  |
+| `parte2.final.growthDisplace` | Growth · desplazamiento | float | -2 .. 2 | `/p/parte2/final/growthDisplace` | `/pn/parte2/final/growthDisplace` |  |
+| `parte2.final.inputBlack` | Levels · negro entrada | float | 0 .. 0.99 | `/p/parte2/final/inputBlack` | `/pn/parte2/final/inputBlack` |  |
+| `parte2.final.outputBlack` | Levels · negro salida | float | 0 .. 1 | `/p/parte2/final/outputBlack` | `/pn/parte2/final/outputBlack` |  |
+| `parte2.final.threshold` | Dither | float | 0.1 .. 10 | `/p/parte2/final/threshold` | `/pn/parte2/final/threshold` |  |
+| `parte2.final.secondaryAmount` | Desplazamiento secundario | float | -1 .. 1 | `/p/parte2/final/secondaryAmount` | `/pn/parte2/final/secondaryAmount` |  |
+| `parte2.final.normalRadius` | Radio normales | float | 0.1 .. 64 | `/p/parte2/final/normalRadius` | `/pn/parte2/final/normalRadius` |  |
+| `parte2.final.displaceAmount` | Desplazamiento principal | float | -1 .. 1 | `/p/parte2/final/displaceAmount` | `/pn/parte2/final/displaceAmount` |  |
+| `parte2.final.opacity` | Exclusion · opacidad | float | 0 .. 1 | `/p/parte2/final/opacity` | `/pn/parte2/final/opacity` |  |
+| `parte2.final.unsharpAmount` | Unsharp · intensidad | float | 0 .. 5 | `/p/parte2/final/unsharpAmount` | `/pn/parte2/final/unsharpAmount` |  |
+| `parte2.final.unsharpShape` | Unsharp · escala | float | -3 .. 3 | `/p/parte2/final/unsharpShape` | `/pn/parte2/final/unsharpShape` |  |
+| `parte2.final.saturation` | Unsharp · saturación | float | 0 .. 3 | `/p/parte2/final/saturation` | `/pn/parte2/final/saturation` |  |
+| `parte2.final.brightness` | Brillo de salida | float | -4 .. 4 | `/p/parte2/final/brightness` | `/pn/parte2/final/brightness` |  |
+| `parte2.final.contrast` | Contraste pulsante · intensidad | float | 0 .. 6 | `/p/parte2/final/contrast` | `/pn/parte2/final/contrast` |  |
+| `parte2.final.flashPeriod` | Contraste pulsante · período | float | 0.03 .. 5 | `/p/parte2/final/flashPeriod` | `/pn/parte2/final/flashPeriod` |  |
+| `parte2.final.ringOpacity` | Anillo · feedback | float | 0 .. 1 | `/p/parte2/final/ringOpacity` | `/pn/parte2/final/ringOpacity` |  |
+| `parte2.final.ringAmount` | Anillo · desplazamiento | float | -8 .. 8 | `/p/parte2/final/ringAmount` | `/pn/parte2/final/ringAmount` |  |
+| `parte2.final.ringSharp` | Anillo · Unsharp | float | 0 .. 3 | `/p/parte2/final/ringSharp` | `/pn/parte2/final/ringSharp` |  |
+
+### Parte 2 / MILKY 1A
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.1a.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/1a/opacity` | `/pn/parte2/milky/1a/opacity` |  |
+| `parte2.milky.1a.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/1a/normalRadius` | `/pn/parte2/milky/1a/normalRadius` |  |
+| `parte2.milky.1a.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/1a/normalDepth` | `/pn/parte2/milky/1a/normalDepth` |  |
+| `parte2.milky.1a.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/1a/displaceAmount` | `/pn/parte2/milky/1a/displaceAmount` |  |
+| `parte2.milky.1a.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/1a/unsharpAmount` | `/pn/parte2/milky/1a/unsharpAmount` |  |
+| `parte2.milky.1a.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/1a/unsharpShape` | `/pn/parte2/milky/1a/unsharpShape` |  |
+| `parte2.milky.1a.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/1a/saturation` | `/pn/parte2/milky/1a/saturation` |  |
+| `parte2.milky.1a.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/1a/ditherThreshold` | `/pn/parte2/milky/1a/ditherThreshold` |  |
+| `parte2.milky.1a.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/1a/secondaryAmount` | `/pn/parte2/milky/1a/secondaryAmount` |  |
+| `parte2.milky.1a.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/1a/postBlendOpacity` | `/pn/parte2/milky/1a/postBlendOpacity` |  |
+| `parte2.milky.1a.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/1a/flowBlur` | `/pn/parte2/milky/1a/flowBlur` |  |
+| `parte2.milky.1a.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/1a/flowIterations` | `/pn/parte2/milky/1a/flowIterations` |  |
+| `parte2.milky.1a.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/1a/directionX` | `/pn/parte2/milky/1a/directionX` |  |
+| `parte2.milky.1a.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/1a/directionY` | `/pn/parte2/milky/1a/directionY` |  |
+| `parte2.milky.1a.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/1a/secondaryDirectionX` | `/pn/parte2/milky/1a/secondaryDirectionX` |  |
+| `parte2.milky.1a.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/1a/secondaryDirectionY` | `/pn/parte2/milky/1a/secondaryDirectionY` |  |
+
+### Parte 2 / MILKY 3A
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.3a.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/3a/opacity` | `/pn/parte2/milky/3a/opacity` |  |
+| `parte2.milky.3a.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/3a/normalRadius` | `/pn/parte2/milky/3a/normalRadius` |  |
+| `parte2.milky.3a.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/3a/normalDepth` | `/pn/parte2/milky/3a/normalDepth` |  |
+| `parte2.milky.3a.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/3a/displaceAmount` | `/pn/parte2/milky/3a/displaceAmount` |  |
+| `parte2.milky.3a.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/3a/unsharpAmount` | `/pn/parte2/milky/3a/unsharpAmount` |  |
+| `parte2.milky.3a.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/3a/unsharpShape` | `/pn/parte2/milky/3a/unsharpShape` |  |
+| `parte2.milky.3a.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/3a/saturation` | `/pn/parte2/milky/3a/saturation` |  |
+| `parte2.milky.3a.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/3a/ditherThreshold` | `/pn/parte2/milky/3a/ditherThreshold` |  |
+| `parte2.milky.3a.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/3a/secondaryAmount` | `/pn/parte2/milky/3a/secondaryAmount` |  |
+| `parte2.milky.3a.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/3a/postBlendOpacity` | `/pn/parte2/milky/3a/postBlendOpacity` |  |
+| `parte2.milky.3a.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/3a/flowBlur` | `/pn/parte2/milky/3a/flowBlur` |  |
+| `parte2.milky.3a.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/3a/flowIterations` | `/pn/parte2/milky/3a/flowIterations` |  |
+| `parte2.milky.3a.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/3a/directionX` | `/pn/parte2/milky/3a/directionX` |  |
+| `parte2.milky.3a.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/3a/directionY` | `/pn/parte2/milky/3a/directionY` |  |
+| `parte2.milky.3a.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/3a/secondaryDirectionX` | `/pn/parte2/milky/3a/secondaryDirectionX` |  |
+| `parte2.milky.3a.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/3a/secondaryDirectionY` | `/pn/parte2/milky/3a/secondaryDirectionY` |  |
+
+### Parte 2 / MILKY 2A
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.2a.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/2a/opacity` | `/pn/parte2/milky/2a/opacity` |  |
+| `parte2.milky.2a.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/2a/normalRadius` | `/pn/parte2/milky/2a/normalRadius` |  |
+| `parte2.milky.2a.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/2a/normalDepth` | `/pn/parte2/milky/2a/normalDepth` |  |
+| `parte2.milky.2a.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/2a/displaceAmount` | `/pn/parte2/milky/2a/displaceAmount` |  |
+| `parte2.milky.2a.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/2a/unsharpAmount` | `/pn/parte2/milky/2a/unsharpAmount` |  |
+| `parte2.milky.2a.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/2a/unsharpShape` | `/pn/parte2/milky/2a/unsharpShape` |  |
+| `parte2.milky.2a.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/2a/saturation` | `/pn/parte2/milky/2a/saturation` |  |
+| `parte2.milky.2a.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/2a/ditherThreshold` | `/pn/parte2/milky/2a/ditherThreshold` |  |
+| `parte2.milky.2a.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/2a/secondaryAmount` | `/pn/parte2/milky/2a/secondaryAmount` |  |
+| `parte2.milky.2a.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/2a/postBlendOpacity` | `/pn/parte2/milky/2a/postBlendOpacity` |  |
+| `parte2.milky.2a.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/2a/flowBlur` | `/pn/parte2/milky/2a/flowBlur` |  |
+| `parte2.milky.2a.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/2a/flowIterations` | `/pn/parte2/milky/2a/flowIterations` |  |
+| `parte2.milky.2a.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/2a/directionX` | `/pn/parte2/milky/2a/directionX` |  |
+| `parte2.milky.2a.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/2a/directionY` | `/pn/parte2/milky/2a/directionY` |  |
+| `parte2.milky.2a.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/2a/secondaryDirectionX` | `/pn/parte2/milky/2a/secondaryDirectionX` |  |
+| `parte2.milky.2a.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/2a/secondaryDirectionY` | `/pn/parte2/milky/2a/secondaryDirectionY` |  |
+
+### Parte 2 / MILKY SPLASHA
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.splash.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/splash/opacity` | `/pn/parte2/milky/splash/opacity` |  |
+| `parte2.milky.splash.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/splash/normalRadius` | `/pn/parte2/milky/splash/normalRadius` |  |
+| `parte2.milky.splash.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/splash/normalDepth` | `/pn/parte2/milky/splash/normalDepth` |  |
+| `parte2.milky.splash.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/splash/displaceAmount` | `/pn/parte2/milky/splash/displaceAmount` |  |
+| `parte2.milky.splash.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/splash/unsharpAmount` | `/pn/parte2/milky/splash/unsharpAmount` |  |
+| `parte2.milky.splash.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/splash/unsharpShape` | `/pn/parte2/milky/splash/unsharpShape` |  |
+| `parte2.milky.splash.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/splash/saturation` | `/pn/parte2/milky/splash/saturation` |  |
+| `parte2.milky.splash.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/splash/ditherThreshold` | `/pn/parte2/milky/splash/ditherThreshold` |  |
+| `parte2.milky.splash.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/splash/secondaryAmount` | `/pn/parte2/milky/splash/secondaryAmount` |  |
+| `parte2.milky.splash.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/splash/postBlendOpacity` | `/pn/parte2/milky/splash/postBlendOpacity` |  |
+| `parte2.milky.splash.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/splash/flowBlur` | `/pn/parte2/milky/splash/flowBlur` |  |
+| `parte2.milky.splash.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/splash/flowIterations` | `/pn/parte2/milky/splash/flowIterations` |  |
+| `parte2.milky.splash.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/splash/directionX` | `/pn/parte2/milky/splash/directionX` |  |
+| `parte2.milky.splash.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/splash/directionY` | `/pn/parte2/milky/splash/directionY` |  |
+| `parte2.milky.splash.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/splash/secondaryDirectionX` | `/pn/parte2/milky/splash/secondaryDirectionX` |  |
+| `parte2.milky.splash.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/splash/secondaryDirectionY` | `/pn/parte2/milky/splash/secondaryDirectionY` |  |
+
+### Parte 2 / Eventos MIDI
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.events.kickWarp` | kickWarp | bool | false \| true | `/p/parte2/events/kickWarp` | `/pn/parte2/events/kickWarp` |  |
+| `parte2.events.snareHeld` | snareHeld | bool | false \| true | `/p/parte2/events/snareHeld` | `/pn/parte2/events/snareHeld` |  |
+
+### Parte 2 / Impulsos
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.fx.enabled` | IMPULSOS Y BANCOS · maestro | bool | false \| true | `/p/parte2/fx/enabled` | `/pn/parte2/fx/enabled` |  |
+| `parte2.fx.intensity` | Intensidad general | float | 0 .. 1 | `/p/parte2/fx/intensity` | `/pn/parte2/fx/intensity` |  |
+| `parte2.fx.mono` | Monocromo durante el impulso | float | 0 .. 1 | `/p/parte2/fx/mono` | `/pn/parte2/fx/mono` |  |
+| `parte2.fx.pulse.mute` | Kick → bloque en negro | bool | false \| true | `/p/parte2/fx/pulse/mute` | `/pn/parte2/fx/pulse/mute` |  |
+| `parte2.fx.pulse.every` | Kick → un bloque cada N kicks | int | 1 .. 16 | `/p/parte2/fx/pulse/every` | `/pn/parte2/fx/pulse/every` |  |
+| `parte2.fx.bpm` | Tempo de referencia (BPM) | float | 40 .. 300 | `/p/parte2/fx/bpm` | `/pn/parte2/fx/bpm` |  |
+| `parte2.fx.pulse.warp` | Kick → envolvente de deformación | bool | false \| true | `/p/parte2/fx/pulse/warp` | `/pn/parte2/fx/pulse/warp` |  |
+| `parte2.fx.cut.enabled` | Corte a la mitad · activo | bool | false \| true | `/p/parte2/fx/cut/enabled` | `/pn/parte2/fx/cut/enabled` |  |
+| `parte2.fx.cut.amount` | Corte a la mitad · cantidad | float | 0 .. 1 | `/p/parte2/fx/cut/amount` | `/pn/parte2/fx/cut/amount` |  |
+| `parte2.fx.cut.hold` | Corte a la mitad · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/cut/hold` | `/pn/parte2/fx/cut/hold` |  |
+| `parte2.fx.cut.release` | Corte a la mitad · caída (s) | float | 0 .. 2 | `/p/parte2/fx/cut/release` | `/pn/parte2/fx/cut/release` |  |
+| `parte2.fx.slices.enabled` | Franjas cuantizadas · activo | bool | false \| true | `/p/parte2/fx/slices/enabled` | `/pn/parte2/fx/slices/enabled` |  |
+| `parte2.fx.slices.amount` | Franjas cuantizadas · cantidad | float | 0 .. 1 | `/p/parte2/fx/slices/amount` | `/pn/parte2/fx/slices/amount` |  |
+| `parte2.fx.slices.hold` | Franjas cuantizadas · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/slices/hold` | `/pn/parte2/fx/slices/hold` |  |
+| `parte2.fx.slices.release` | Franjas cuantizadas · caída (s) | float | 0 .. 2 | `/p/parte2/fx/slices/release` | `/pn/parte2/fx/slices/release` |  |
+| `parte2.fx.thirds.enabled` | Tercios · activo | bool | false \| true | `/p/parte2/fx/thirds/enabled` | `/pn/parte2/fx/thirds/enabled` |  |
+| `parte2.fx.thirds.amount` | Tercios · cantidad | float | 0 .. 1 | `/p/parte2/fx/thirds/amount` | `/pn/parte2/fx/thirds/amount` |  |
+| `parte2.fx.thirds.hold` | Tercios · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/thirds/hold` | `/pn/parte2/fx/thirds/hold` |  |
+| `parte2.fx.thirds.release` | Tercios · caída (s) | float | 0 .. 2 | `/p/parte2/fx/thirds/release` | `/pn/parte2/fx/thirds/release` |  |
+| `parte2.fx.threshold.enabled` | Umbral 1 bit · activo | bool | false \| true | `/p/parte2/fx/threshold/enabled` | `/pn/parte2/fx/threshold/enabled` |  |
+| `parte2.fx.threshold.amount` | Umbral 1 bit · cantidad | float | 0 .. 1 | `/p/parte2/fx/threshold/amount` | `/pn/parte2/fx/threshold/amount` |  |
+| `parte2.fx.threshold.hold` | Umbral 1 bit · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/threshold/hold` | `/pn/parte2/fx/threshold/hold` |  |
+| `parte2.fx.threshold.release` | Umbral 1 bit · caída (s) | float | 0 .. 2 | `/p/parte2/fx/threshold/release` | `/pn/parte2/fx/threshold/release` |  |
+| `parte2.fx.mosaic.enabled` | Mosaico · activo | bool | false \| true | `/p/parte2/fx/mosaic/enabled` | `/pn/parte2/fx/mosaic/enabled` |  |
+| `parte2.fx.mosaic.amount` | Mosaico · cantidad | float | 0 .. 1 | `/p/parte2/fx/mosaic/amount` | `/pn/parte2/fx/mosaic/amount` |  |
+| `parte2.fx.mosaic.hold` | Mosaico · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/mosaic/hold` | `/pn/parte2/fx/mosaic/hold` |  |
+| `parte2.fx.mosaic.release` | Mosaico · caída (s) | float | 0 .. 2 | `/p/parte2/fx/mosaic/release` | `/pn/parte2/fx/mosaic/release` |  |
+| `parte2.fx.mute.enabled` | Bloque en negro · activo | bool | false \| true | `/p/parte2/fx/mute/enabled` | `/pn/parte2/fx/mute/enabled` |  |
+| `parte2.fx.mute.amount` | Bloque en negro · cantidad | float | 0 .. 1 | `/p/parte2/fx/mute/amount` | `/pn/parte2/fx/mute/amount` |  |
+| `parte2.fx.mute.hold` | Bloque en negro · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/mute/hold` | `/pn/parte2/fx/mute/hold` |  |
+| `parte2.fx.mute.release` | Bloque en negro · caída (s) | float | 0 .. 2 | `/p/parte2/fx/mute/release` | `/pn/parte2/fx/mute/release` |  |
+| `parte2.fx.neg.enabled` | Negativo de bloque · activo | bool | false \| true | `/p/parte2/fx/neg/enabled` | `/pn/parte2/fx/neg/enabled` |  |
+| `parte2.fx.neg.amount` | Negativo de bloque · cantidad | float | 0 .. 1 | `/p/parte2/fx/neg/amount` | `/pn/parte2/fx/neg/amount` |  |
+| `parte2.fx.neg.hold` | Negativo de bloque · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/neg/hold` | `/pn/parte2/fx/neg/hold` |  |
+| `parte2.fx.neg.release` | Negativo de bloque · caída (s) | float | 0 .. 2 | `/p/parte2/fx/neg/release` | `/pn/parte2/fx/neg/release` |  |
+| `parte2.fx.freeze.enabled` | Congelar cuadro · activo | bool | false \| true | `/p/parte2/fx/freeze/enabled` | `/pn/parte2/fx/freeze/enabled` |  |
+| `parte2.fx.freeze.amount` | Congelar cuadro · cantidad | float | 0 .. 1 | `/p/parte2/fx/freeze/amount` | `/pn/parte2/fx/freeze/amount` |  |
+| `parte2.fx.freeze.hold` | Congelar cuadro · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/freeze/hold` | `/pn/parte2/fx/freeze/hold` |  |
+| `parte2.fx.freeze.release` | Congelar cuadro · caída (s) | float | 0 .. 2 | `/p/parte2/fx/freeze/release` | `/pn/parte2/fx/freeze/release` |  |
+| `parte2.fx.barcode.enabled` | Código de barras · activo | bool | false \| true | `/p/parte2/fx/barcode/enabled` | `/pn/parte2/fx/barcode/enabled` |  |
+| `parte2.fx.barcode.amount` | Código de barras · cantidad | float | 0 .. 1 | `/p/parte2/fx/barcode/amount` | `/pn/parte2/fx/barcode/amount` |  |
+| `parte2.fx.barcode.hold` | Código de barras · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/barcode/hold` | `/pn/parte2/fx/barcode/hold` |  |
+| `parte2.fx.barcode.release` | Código de barras · caída (s) | float | 0 .. 2 | `/p/parte2/fx/barcode/release` | `/pn/parte2/fx/barcode/release` |  |
+| `parte2.fx.noise.enabled` | Ruido binario · activo | bool | false \| true | `/p/parte2/fx/noise/enabled` | `/pn/parte2/fx/noise/enabled` |  |
+| `parte2.fx.noise.amount` | Ruido binario · cantidad | float | 0 .. 1 | `/p/parte2/fx/noise/amount` | `/pn/parte2/fx/noise/amount` |  |
+| `parte2.fx.noise.hold` | Ruido binario · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/noise/hold` | `/pn/parte2/fx/noise/hold` |  |
+| `parte2.fx.noise.release` | Ruido binario · caída (s) | float | 0 .. 2 | `/p/parte2/fx/noise/release` | `/pn/parte2/fx/noise/release` |  |
+| `parte2.fx.tear.enabled` | Desgarro · activo | bool | false \| true | `/p/parte2/fx/tear/enabled` | `/pn/parte2/fx/tear/enabled` |  |
+| `parte2.fx.tear.amount` | Desgarro · cantidad | float | 0 .. 1 | `/p/parte2/fx/tear/amount` | `/pn/parte2/fx/tear/amount` |  |
+| `parte2.fx.tear.hold` | Desgarro · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/tear/hold` | `/pn/parte2/fx/tear/hold` |  |
+| `parte2.fx.tear.release` | Desgarro · caída (s) | float | 0 .. 2 | `/p/parte2/fx/tear/release` | `/pn/parte2/fx/tear/release` |  |
+| `parte2.fx.permute.enabled` | Permutación de bloques · activo | bool | false \| true | `/p/parte2/fx/permute/enabled` | `/pn/parte2/fx/permute/enabled` |  |
+| `parte2.fx.permute.amount` | Permutación de bloques · cantidad | float | 0 .. 1 | `/p/parte2/fx/permute/amount` | `/pn/parte2/fx/permute/amount` |  |
+| `parte2.fx.permute.hold` | Permutación de bloques · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/permute/hold` | `/pn/parte2/fx/permute/hold` |  |
+| `parte2.fx.permute.release` | Permutación de bloques · caída (s) | float | 0 .. 2 | `/p/parte2/fx/permute/release` | `/pn/parte2/fx/permute/release` |  |
+
+### Parte 2 / Deformación Milky
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.fx.warp.enabled` | Deformación por kick · activa | bool | false \| true | `/p/parte2/fx/warp/enabled` | `/pn/parte2/fx/warp/enabled` |  |
+| `parte2.fx.warp.amount` | Deformación por kick · cantidad | float | 0 .. 1 | `/p/parte2/fx/warp/amount` | `/pn/parte2/fx/warp/amount` |  |
+| `parte2.fx.warp.hold` | Deformación por kick · sostén (s) | float | 0 .. 2 | `/p/parte2/fx/warp/hold` | `/pn/parte2/fx/warp/hold` |  |
+| `parte2.fx.warp.release` | Deformación por kick · caída (s) | float | 0 .. 2 | `/p/parte2/fx/warp/release` | `/pn/parte2/fx/warp/release` |  |
+| `parte2.fx.warp.technique` | Deformación por kick · técnica | enum | original \| uv \| bandas \| binario | `/p/parte2/fx/warp/technique` | `/pn/parte2/fx/warp/technique` |  |
+| `parte2.warp.technique` | Técnica de deformación | enum | original \| uv \| bandas \| binario | `/p/parte2/warp/technique` | `/pn/parte2/warp/technique` |  |
+| `parte2.warp.bands` | Bandas (técnica bandas) | int | 2 .. 252 | `/p/parte2/warp/bands` | `/pn/parte2/warp/bands` |  |
+| `parte2.warp.control` | Mapa de control | enum | fullMilky \| bloques \| video | `/p/parte2/warp/control` | `/pn/parte2/warp/control` |  |
+
+### Parte 2 / Milky · bancos
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.bank` | Banco Milky de los bloques | enum | original \| ikeda | `/p/parte2/milky/bank` | `/pn/parte2/milky/bank` |  |
+| `parte2.milky.fullBank` | Banco Milky completo | enum | original \| ikeda | `/p/parte2/milky/fullBank` | `/pn/parte2/milky/fullBank` |  |
+| `parte2.milky.warm` | Precalentar los presets del banco | bool | false \| true | `/p/parte2/milky/warm` | `/pn/parte2/milky/warm` |  |
+| `parte2.milky.bankRotate` | Alternar banco | enum | off \| cue | `/p/parte2/milky/bankRotate` | `/pn/parte2/milky/bankRotate` |  |
+
+### Parte 2 / Video completo
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.fullVideo.enabled` | Activo | bool | false \| true | `/p/parte2/composition/fullVideo/enabled` | `/pn/parte2/composition/fullVideo/enabled` |  |
+| `parte2.composition.fullVideo.brightness` | Brillo | float | 0 .. 2 | `/p/parte2/composition/fullVideo/brightness` | `/pn/parte2/composition/fullVideo/brightness` |  |
+| `parte2.composition.fullVideo.x` | Posición X | float | -2 .. 2 | `/p/parte2/composition/fullVideo/x` | `/pn/parte2/composition/fullVideo/x` |  |
+| `parte2.composition.fullVideo.y` | Posición Y | float | -2 .. 2 | `/p/parte2/composition/fullVideo/y` | `/pn/parte2/composition/fullVideo/y` |  |
+| `parte2.composition.fullVideo.width` | Ancho | float | 0.01 .. 4 | `/p/parte2/composition/fullVideo/width` | `/pn/parte2/composition/fullVideo/width` |  |
+| `parte2.composition.fullVideo.height` | Alto | float | 0.01 .. 4 | `/p/parte2/composition/fullVideo/height` | `/pn/parte2/composition/fullVideo/height` |  |
+| `parte2.composition.fullVideo.rotation` | Rotación | float | -0.5 .. 0.5 | `/p/parte2/composition/fullVideo/rotation` | `/pn/parte2/composition/fullVideo/rotation` |  |
+| `parte2.composition.fullVideo.uvScaleX` | Escala de textura X | float | -3 .. 3 | `/p/parte2/composition/fullVideo/uvScaleX` | `/pn/parte2/composition/fullVideo/uvScaleX` |  |
+| `parte2.composition.fullVideo.uvScaleY` | Escala de textura Y | float | -3 .. 3 | `/p/parte2/composition/fullVideo/uvScaleY` | `/pn/parte2/composition/fullVideo/uvScaleY` |  |
+| `parte2.composition.fullVideo.uvX` | Recorte de textura X | float | -1 .. 1 | `/p/parte2/composition/fullVideo/uvX` | `/pn/parte2/composition/fullVideo/uvX` |  |
+| `parte2.composition.fullVideo.uvY` | Recorte de textura Y | float | -1 .. 1 | `/p/parte2/composition/fullVideo/uvY` | `/pn/parte2/composition/fullVideo/uvY` |  |
+| `parte2.composition.fullVideo.uvRotation` | Rotación de textura | float | -0.5 .. 0.5 | `/p/parte2/composition/fullVideo/uvRotation` | `/pn/parte2/composition/fullVideo/uvRotation` |  |
+| `parte2.composition.fullVideo.blend` | Mezcla | enum | normal \| add \| multiply \| screen | `/p/parte2/composition/fullVideo/blend` | `/pn/parte2/composition/fullVideo/blend` |  |
+| `parte2.composition.fullVideo.wrap` | Repetir textura | bool | false \| true | `/p/parte2/composition/fullVideo/wrap` | `/pn/parte2/composition/fullVideo/wrap` |  |
+
+### Parte 2 / Milky completo
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.fullMilky.enabled` | Activo | bool | false \| true | `/p/parte2/composition/fullMilky/enabled` | `/pn/parte2/composition/fullMilky/enabled` |  |
+| `parte2.composition.fullMilky.brightness` | Brillo | float | 0 .. 2 | `/p/parte2/composition/fullMilky/brightness` | `/pn/parte2/composition/fullMilky/brightness` |  |
+| `parte2.composition.fullMilky.x` | Posición X | float | -2 .. 2 | `/p/parte2/composition/fullMilky/x` | `/pn/parte2/composition/fullMilky/x` |  |
+| `parte2.composition.fullMilky.y` | Posición Y | float | -2 .. 2 | `/p/parte2/composition/fullMilky/y` | `/pn/parte2/composition/fullMilky/y` |  |
+| `parte2.composition.fullMilky.width` | Ancho | float | 0.01 .. 4 | `/p/parte2/composition/fullMilky/width` | `/pn/parte2/composition/fullMilky/width` |  |
+| `parte2.composition.fullMilky.height` | Alto | float | 0.01 .. 4 | `/p/parte2/composition/fullMilky/height` | `/pn/parte2/composition/fullMilky/height` |  |
+| `parte2.composition.fullMilky.rotation` | Rotación | float | -0.5 .. 0.5 | `/p/parte2/composition/fullMilky/rotation` | `/pn/parte2/composition/fullMilky/rotation` |  |
+| `parte2.composition.fullMilky.uvScaleX` | Escala de textura X | float | -3 .. 3 | `/p/parte2/composition/fullMilky/uvScaleX` | `/pn/parte2/composition/fullMilky/uvScaleX` |  |
+| `parte2.composition.fullMilky.uvScaleY` | Escala de textura Y | float | -3 .. 3 | `/p/parte2/composition/fullMilky/uvScaleY` | `/pn/parte2/composition/fullMilky/uvScaleY` |  |
+| `parte2.composition.fullMilky.uvX` | Recorte de textura X | float | -1 .. 1 | `/p/parte2/composition/fullMilky/uvX` | `/pn/parte2/composition/fullMilky/uvX` |  |
+| `parte2.composition.fullMilky.uvY` | Recorte de textura Y | float | -1 .. 1 | `/p/parte2/composition/fullMilky/uvY` | `/pn/parte2/composition/fullMilky/uvY` |  |
+| `parte2.composition.fullMilky.uvRotation` | Rotación de textura | float | -0.5 .. 0.5 | `/p/parte2/composition/fullMilky/uvRotation` | `/pn/parte2/composition/fullMilky/uvRotation` |  |
+| `parte2.composition.fullMilky.blend` | Mezcla | enum | normal \| add \| multiply \| screen | `/p/parte2/composition/fullMilky/blend` | `/pn/parte2/composition/fullMilky/blend` |  |
+| `parte2.composition.fullMilky.wrap` | Repetir textura | bool | false \| true | `/p/parte2/composition/fullMilky/wrap` | `/pn/parte2/composition/fullMilky/wrap` |  |
+
+### Parte 2 / Seis franjas
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.stripes.enabled` | Franjas activas | bool | false \| true | `/p/parte2/composition/stripes/enabled` | `/pn/parte2/composition/stripes/enabled` |  |
+| `parte2.composition.stripes.x` | Posición X | float | -2 .. 2 | `/p/parte2/composition/stripes/x` | `/pn/parte2/composition/stripes/x` |  |
+| `parte2.composition.stripes.y` | Posición Y | float | -2 .. 2 | `/p/parte2/composition/stripes/y` | `/pn/parte2/composition/stripes/y` |  |
+| `parte2.composition.stripes.width` | Distribución horizontal | float | 0.01 .. 4 | `/p/parte2/composition/stripes/width` | `/pn/parte2/composition/stripes/width` |  |
+| `parte2.composition.stripes.stripWidth` | Ancho por franja | float | 0.01 .. 1 | `/p/parte2/composition/stripes/stripWidth` | `/pn/parte2/composition/stripes/stripWidth` |  |
+| `parte2.composition.stripes.height` | Alto de las franjas | float | 0.01 .. 3 | `/p/parte2/composition/stripes/height` | `/pn/parte2/composition/stripes/height` |  |
+| `parte2.composition.stripes.rotation` | Rotación de las franjas | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotation` | `/pn/parte2/composition/stripes/rotation` |  |
+| `parte2.composition.stripes.videoBrightness` | Brillo de videos | float | 0 .. 2 | `/p/parte2/composition/stripes/videoBrightness` | `/pn/parte2/composition/stripes/videoBrightness` |  |
+| `parte2.composition.stripes.milkyBrightness` | Brillo de Milky | float | 0 .. 2 | `/p/parte2/composition/stripes/milkyBrightness` | `/pn/parte2/composition/stripes/milkyBrightness` |  |
+| `parte2.composition.stripes.blend` | Mezcla | enum | normal \| add \| multiply \| screen | `/p/parte2/composition/stripes/blend` | `/pn/parte2/composition/stripes/blend` |  |
+| `parte2.composition.stripes.uvScaleX` | Escala de textura X | float | -3 .. 3 | `/p/parte2/composition/stripes/uvScaleX` | `/pn/parte2/composition/stripes/uvScaleX` |  |
+| `parte2.composition.stripes.uvScaleY` | Escala de textura Y | float | -3 .. 3 | `/p/parte2/composition/stripes/uvScaleY` | `/pn/parte2/composition/stripes/uvScaleY` |  |
+| `parte2.composition.stripes.uvX` | Recorte X | float | -1 .. 1 | `/p/parte2/composition/stripes/uvX` | `/pn/parte2/composition/stripes/uvX` |  |
+| `parte2.composition.stripes.uvY` | Recorte Y | float | -1 .. 1 | `/p/parte2/composition/stripes/uvY` | `/pn/parte2/composition/stripes/uvY` |  |
+| `parte2.composition.stripes.uvRotation` | Rotación de videos | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/uvRotation` | `/pn/parte2/composition/stripes/uvRotation` |  |
+| `parte2.composition.stripes.rotations.0` | Rotación Milky 1 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/0` | `/pn/parte2/composition/stripes/rotations/0` |  |
+| `parte2.composition.stripes.flips.0` | Espejo Milky 1 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/0` | `/pn/parte2/composition/stripes/flips/0` |  |
+| `parte2.composition.stripes.rotations.1` | Rotación Milky 2 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/1` | `/pn/parte2/composition/stripes/rotations/1` |  |
+| `parte2.composition.stripes.flips.1` | Espejo Milky 2 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/1` | `/pn/parte2/composition/stripes/flips/1` |  |
+| `parte2.composition.stripes.rotations.2` | Rotación Milky 3 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/2` | `/pn/parte2/composition/stripes/rotations/2` |  |
+| `parte2.composition.stripes.flips.2` | Espejo Milky 3 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/2` | `/pn/parte2/composition/stripes/flips/2` |  |
+| `parte2.composition.stripes.rotations.3` | Rotación Milky 4 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/3` | `/pn/parte2/composition/stripes/rotations/3` |  |
+| `parte2.composition.stripes.flips.3` | Espejo Milky 4 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/3` | `/pn/parte2/composition/stripes/flips/3` |  |
+| `parte2.composition.stripes.rotations.4` | Rotación Milky 5 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/4` | `/pn/parte2/composition/stripes/rotations/4` |  |
+| `parte2.composition.stripes.flips.4` | Espejo Milky 5 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/4` | `/pn/parte2/composition/stripes/flips/4` |  |
+| `parte2.composition.stripes.rotations.5` | Rotación Milky 6 | float | -0.5 .. 0.5 | `/p/parte2/composition/stripes/rotations/5` | `/pn/parte2/composition/stripes/rotations/5` |  |
+| `parte2.composition.stripes.flips.5` | Espejo Milky 6 | float | -1 .. 1 | `/p/parte2/composition/stripes/flips/5` | `/pn/parte2/composition/stripes/flips/5` |  |
+
+### Parte 2 / Deformación global
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.warp.mask.0` | Máscara 1 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/0` | `/pn/parte2/composition/warp/mask/0` |  |
+| `parte2.composition.warp.mask.1` | Máscara 2 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/1` | `/pn/parte2/composition/warp/mask/1` |  |
+| `parte2.composition.warp.mask.2` | Máscara 3 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/2` | `/pn/parte2/composition/warp/mask/2` |  |
+| `parte2.composition.warp.mask.3` | Máscara 4 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/3` | `/pn/parte2/composition/warp/mask/3` |  |
+| `parte2.composition.warp.mask.4` | Máscara 5 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/4` | `/pn/parte2/composition/warp/mask/4` |  |
+| `parte2.composition.warp.mask.5` | Máscara 6 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/5` | `/pn/parte2/composition/warp/mask/5` |  |
+| `parte2.composition.warp.enabled` | Deformación activa | bool | false \| true | `/p/parte2/composition/warp/enabled` | `/pn/parte2/composition/warp/enabled` |  |
+| `parte2.composition.warp.amount` | Intensidad | float | -1 .. 1 | `/p/parte2/composition/warp/amount` | `/pn/parte2/composition/warp/amount` |  |
+| `parte2.composition.warp.directionX` | Dirección X | float | -2 .. 2 | `/p/parte2/composition/warp/directionX` | `/pn/parte2/composition/warp/directionX` |  |
+| `parte2.composition.warp.directionY` | Dirección Y | float | -2 .. 2 | `/p/parte2/composition/warp/directionY` | `/pn/parte2/composition/warp/directionY` |  |
+| `parte2.composition.warp.depth` | Profundidad | float | 0 .. 4 | `/p/parte2/composition/warp/depth` | `/pn/parte2/composition/warp/depth` |  |
+| `parte2.composition.warp.shape` | Forma | float | -2 .. 2 | `/p/parte2/composition/warp/shape` | `/pn/parte2/composition/warp/shape` |  |
+| `parte2.composition.warp.radius` | Radio | float | 0 .. 1 | `/p/parte2/composition/warp/radius` | `/pn/parte2/composition/warp/radius` |  |
+| `parte2.composition.warp.full` | Control sobre toda la imagen | bool | false \| true | `/p/parte2/composition/warp/full` | `/pn/parte2/composition/warp/full` |  |
+| `parte2.composition.warp.maskMode` | Distribución de máscara | enum | legacy-overlap \| stripes | `/p/parte2/composition/warp/maskMode` | `/pn/parte2/composition/warp/maskMode` |  |
+
+### Parte 2 / Tinta adicional
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.ink.brightness` | Brillo | float | 0 .. 2 | `/p/parte2/composition/ink/brightness` | `/pn/parte2/composition/ink/brightness` |  |
+| `parte2.composition.ink.x` | Posición X | float | -2 .. 2 | `/p/parte2/composition/ink/x` | `/pn/parte2/composition/ink/x` |  |
+| `parte2.composition.ink.y` | Posición Y | float | -2 .. 2 | `/p/parte2/composition/ink/y` | `/pn/parte2/composition/ink/y` |  |
+| `parte2.composition.ink.width` | Ancho | float | 0.01 .. 4 | `/p/parte2/composition/ink/width` | `/pn/parte2/composition/ink/width` |  |
+| `parte2.composition.ink.height` | Alto | float | 0.01 .. 4 | `/p/parte2/composition/ink/height` | `/pn/parte2/composition/ink/height` |  |
+| `parte2.composition.ink.rotation` | Rotación | float | -0.5 .. 0.5 | `/p/parte2/composition/ink/rotation` | `/pn/parte2/composition/ink/rotation` |  |
+| `parte2.composition.ink.uvScaleX` | Escala de textura X | float | -3 .. 3 | `/p/parte2/composition/ink/uvScaleX` | `/pn/parte2/composition/ink/uvScaleX` |  |
+| `parte2.composition.ink.uvScaleY` | Escala de textura Y | float | -3 .. 3 | `/p/parte2/composition/ink/uvScaleY` | `/pn/parte2/composition/ink/uvScaleY` |  |
+| `parte2.composition.ink.uvX` | Recorte de textura X | float | -1 .. 1 | `/p/parte2/composition/ink/uvX` | `/pn/parte2/composition/ink/uvX` |  |
+| `parte2.composition.ink.uvY` | Recorte de textura Y | float | -1 .. 1 | `/p/parte2/composition/ink/uvY` | `/pn/parte2/composition/ink/uvY` |  |
+| `parte2.composition.ink.uvRotation` | Rotación de textura | float | -0.5 .. 0.5 | `/p/parte2/composition/ink/uvRotation` | `/pn/parte2/composition/ink/uvRotation` |  |
+| `parte2.composition.ink.blend` | Mezcla | enum | normal \| add \| multiply \| screen | `/p/parte2/composition/ink/blend` | `/pn/parte2/composition/ink/blend` |  |
+| `parte2.composition.ink.wrap` | Repetir textura | bool | false \| true | `/p/parte2/composition/ink/wrap` | `/pn/parte2/composition/ink/wrap` |  |
+
+### Parte 2 / Guía original
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.composition.overlay.enabled` | Activo | bool | false \| true | `/p/parte2/composition/overlay/enabled` | `/pn/parte2/composition/overlay/enabled` |  |
+| `parte2.composition.overlay.opacity` | Opacidad | float | 0 .. 1 | `/p/parte2/composition/overlay/opacity` | `/pn/parte2/composition/overlay/opacity` |  |
+| `parte2.composition.overlay.brightness` | Brillo | float | 0 .. 2 | `/p/parte2/composition/overlay/brightness` | `/pn/parte2/composition/overlay/brightness` |  |
+| `parte2.composition.overlay.x` | Posición X | float | -2 .. 2 | `/p/parte2/composition/overlay/x` | `/pn/parte2/composition/overlay/x` |  |
+| `parte2.composition.overlay.y` | Posición Y | float | -2 .. 2 | `/p/parte2/composition/overlay/y` | `/pn/parte2/composition/overlay/y` |  |
+| `parte2.composition.overlay.width` | Ancho | float | 0.01 .. 4 | `/p/parte2/composition/overlay/width` | `/pn/parte2/composition/overlay/width` |  |
+| `parte2.composition.overlay.height` | Alto | float | 0.01 .. 4 | `/p/parte2/composition/overlay/height` | `/pn/parte2/composition/overlay/height` |  |
+| `parte2.composition.overlay.rotation` | Rotación | float | -0.5 .. 0.5 | `/p/parte2/composition/overlay/rotation` | `/pn/parte2/composition/overlay/rotation` |  |
+| `parte2.composition.overlay.uvScaleX` | Escala de textura X | float | -3 .. 3 | `/p/parte2/composition/overlay/uvScaleX` | `/pn/parte2/composition/overlay/uvScaleX` |  |
+| `parte2.composition.overlay.uvScaleY` | Escala de textura Y | float | -3 .. 3 | `/p/parte2/composition/overlay/uvScaleY` | `/pn/parte2/composition/overlay/uvScaleY` |  |
+| `parte2.composition.overlay.uvX` | Recorte de textura X | float | -1 .. 1 | `/p/parte2/composition/overlay/uvX` | `/pn/parte2/composition/overlay/uvX` |  |
+| `parte2.composition.overlay.uvY` | Recorte de textura Y | float | -1 .. 1 | `/p/parte2/composition/overlay/uvY` | `/pn/parte2/composition/overlay/uvY` |  |
+| `parte2.composition.overlay.uvRotation` | Rotación de textura | float | -0.5 .. 0.5 | `/p/parte2/composition/overlay/uvRotation` | `/pn/parte2/composition/overlay/uvRotation` |  |
+| `parte2.composition.overlay.blend` | Mezcla | enum | normal \| add \| multiply \| screen | `/p/parte2/composition/overlay/blend` | `/pn/parte2/composition/overlay/blend` |  |
+| `parte2.composition.overlay.wrap` | Repetir textura | bool | false \| true | `/p/parte2/composition/overlay/wrap` | `/pn/parte2/composition/overlay/wrap` |  |
+
+### Parte 2 / FULL · MILKY 1
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.full1.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/full1/opacity` | `/pn/parte2/milky/full1/opacity` |  |
+| `parte2.milky.full1.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/full1/normalRadius` | `/pn/parte2/milky/full1/normalRadius` |  |
+| `parte2.milky.full1.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/full1/normalDepth` | `/pn/parte2/milky/full1/normalDepth` |  |
+| `parte2.milky.full1.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/full1/displaceAmount` | `/pn/parte2/milky/full1/displaceAmount` |  |
+| `parte2.milky.full1.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/full1/unsharpAmount` | `/pn/parte2/milky/full1/unsharpAmount` |  |
+| `parte2.milky.full1.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/full1/unsharpShape` | `/pn/parte2/milky/full1/unsharpShape` |  |
+| `parte2.milky.full1.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/full1/saturation` | `/pn/parte2/milky/full1/saturation` |  |
+| `parte2.milky.full1.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/full1/ditherThreshold` | `/pn/parte2/milky/full1/ditherThreshold` |  |
+| `parte2.milky.full1.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/full1/secondaryAmount` | `/pn/parte2/milky/full1/secondaryAmount` |  |
+| `parte2.milky.full1.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/full1/postBlendOpacity` | `/pn/parte2/milky/full1/postBlendOpacity` |  |
+| `parte2.milky.full1.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/full1/flowBlur` | `/pn/parte2/milky/full1/flowBlur` |  |
+| `parte2.milky.full1.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/full1/flowIterations` | `/pn/parte2/milky/full1/flowIterations` |  |
+| `parte2.milky.full1.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/full1/seedScale` | `/pn/parte2/milky/full1/seedScale` |  |
+| `parte2.milky.full1.seedRotation` | seedRotation | float | -0.5 .. 0.5 | `/p/parte2/milky/full1/seedRotation` | `/pn/parte2/milky/full1/seedRotation` |  |
+| `parte2.milky.full1.seedPulsePeriod` | seedPulsePeriod | float | 0.02 .. 10 | `/p/parte2/milky/full1/seedPulsePeriod` | `/pn/parte2/milky/full1/seedPulsePeriod` |  |
+| `parte2.milky.full1.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/full1/directionX` | `/pn/parte2/milky/full1/directionX` |  |
+| `parte2.milky.full1.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/full1/directionY` | `/pn/parte2/milky/full1/directionY` |  |
+| `parte2.milky.full1.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/full1/secondaryDirectionX` | `/pn/parte2/milky/full1/secondaryDirectionX` |  |
+| `parte2.milky.full1.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/full1/secondaryDirectionY` | `/pn/parte2/milky/full1/secondaryDirectionY` |  |
+
+### Parte 2 / FULL · MILKY 3
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.full3.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/full3/opacity` | `/pn/parte2/milky/full3/opacity` |  |
+| `parte2.milky.full3.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/full3/normalRadius` | `/pn/parte2/milky/full3/normalRadius` |  |
+| `parte2.milky.full3.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/full3/normalDepth` | `/pn/parte2/milky/full3/normalDepth` |  |
+| `parte2.milky.full3.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/full3/displaceAmount` | `/pn/parte2/milky/full3/displaceAmount` |  |
+| `parte2.milky.full3.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/full3/unsharpAmount` | `/pn/parte2/milky/full3/unsharpAmount` |  |
+| `parte2.milky.full3.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/full3/unsharpShape` | `/pn/parte2/milky/full3/unsharpShape` |  |
+| `parte2.milky.full3.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/full3/saturation` | `/pn/parte2/milky/full3/saturation` |  |
+| `parte2.milky.full3.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/full3/ditherThreshold` | `/pn/parte2/milky/full3/ditherThreshold` |  |
+| `parte2.milky.full3.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/full3/secondaryAmount` | `/pn/parte2/milky/full3/secondaryAmount` |  |
+| `parte2.milky.full3.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/full3/postBlendOpacity` | `/pn/parte2/milky/full3/postBlendOpacity` |  |
+| `parte2.milky.full3.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/full3/flowBlur` | `/pn/parte2/milky/full3/flowBlur` |  |
+| `parte2.milky.full3.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/full3/flowIterations` | `/pn/parte2/milky/full3/flowIterations` |  |
+| `parte2.milky.full3.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/full3/seedScale` | `/pn/parte2/milky/full3/seedScale` |  |
+| `parte2.milky.full3.seedRotation` | seedRotation | float | -0.5 .. 0.5 | `/p/parte2/milky/full3/seedRotation` | `/pn/parte2/milky/full3/seedRotation` |  |
+| `parte2.milky.full3.seedPulsePeriod` | seedPulsePeriod | float | 0.02 .. 10 | `/p/parte2/milky/full3/seedPulsePeriod` | `/pn/parte2/milky/full3/seedPulsePeriod` |  |
+| `parte2.milky.full3.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/full3/directionX` | `/pn/parte2/milky/full3/directionX` |  |
+| `parte2.milky.full3.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/full3/directionY` | `/pn/parte2/milky/full3/directionY` |  |
+| `parte2.milky.full3.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/full3/secondaryDirectionX` | `/pn/parte2/milky/full3/secondaryDirectionX` |  |
+| `parte2.milky.full3.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/full3/secondaryDirectionY` | `/pn/parte2/milky/full3/secondaryDirectionY` |  |
+
+### Parte 2 / FULL · MILKY 2
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.full2.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/full2/opacity` | `/pn/parte2/milky/full2/opacity` |  |
+| `parte2.milky.full2.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/full2/normalRadius` | `/pn/parte2/milky/full2/normalRadius` |  |
+| `parte2.milky.full2.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/full2/normalDepth` | `/pn/parte2/milky/full2/normalDepth` |  |
+| `parte2.milky.full2.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/full2/displaceAmount` | `/pn/parte2/milky/full2/displaceAmount` |  |
+| `parte2.milky.full2.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/full2/unsharpAmount` | `/pn/parte2/milky/full2/unsharpAmount` |  |
+| `parte2.milky.full2.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/full2/unsharpShape` | `/pn/parte2/milky/full2/unsharpShape` |  |
+| `parte2.milky.full2.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/full2/saturation` | `/pn/parte2/milky/full2/saturation` |  |
+| `parte2.milky.full2.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/full2/ditherThreshold` | `/pn/parte2/milky/full2/ditherThreshold` |  |
+| `parte2.milky.full2.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/full2/secondaryAmount` | `/pn/parte2/milky/full2/secondaryAmount` |  |
+| `parte2.milky.full2.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/full2/postBlendOpacity` | `/pn/parte2/milky/full2/postBlendOpacity` |  |
+| `parte2.milky.full2.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/full2/flowBlur` | `/pn/parte2/milky/full2/flowBlur` |  |
+| `parte2.milky.full2.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/full2/flowIterations` | `/pn/parte2/milky/full2/flowIterations` |  |
+| `parte2.milky.full2.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/full2/seedScale` | `/pn/parte2/milky/full2/seedScale` |  |
+| `parte2.milky.full2.seedRotation` | seedRotation | float | -0.5 .. 0.5 | `/p/parte2/milky/full2/seedRotation` | `/pn/parte2/milky/full2/seedRotation` |  |
+| `parte2.milky.full2.seedPulsePeriod` | seedPulsePeriod | float | 0.02 .. 10 | `/p/parte2/milky/full2/seedPulsePeriod` | `/pn/parte2/milky/full2/seedPulsePeriod` |  |
+| `parte2.milky.full2.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/full2/directionX` | `/pn/parte2/milky/full2/directionX` |  |
+| `parte2.milky.full2.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/full2/directionY` | `/pn/parte2/milky/full2/directionY` |  |
+| `parte2.milky.full2.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/full2/secondaryDirectionX` | `/pn/parte2/milky/full2/secondaryDirectionX` |  |
+| `parte2.milky.full2.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/full2/secondaryDirectionY` | `/pn/parte2/milky/full2/secondaryDirectionY` |  |
+
+### Parte 2 / FULL · MILKY SPLASH
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.fullsplash.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/fullsplash/opacity` | `/pn/parte2/milky/fullsplash/opacity` |  |
+| `parte2.milky.fullsplash.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/fullsplash/normalRadius` | `/pn/parte2/milky/fullsplash/normalRadius` |  |
+| `parte2.milky.fullsplash.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/fullsplash/normalDepth` | `/pn/parte2/milky/fullsplash/normalDepth` |  |
+| `parte2.milky.fullsplash.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/fullsplash/displaceAmount` | `/pn/parte2/milky/fullsplash/displaceAmount` |  |
+| `parte2.milky.fullsplash.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/fullsplash/unsharpAmount` | `/pn/parte2/milky/fullsplash/unsharpAmount` |  |
+| `parte2.milky.fullsplash.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/fullsplash/unsharpShape` | `/pn/parte2/milky/fullsplash/unsharpShape` |  |
+| `parte2.milky.fullsplash.saturation` | saturation | float | 0 .. 3 | `/p/parte2/milky/fullsplash/saturation` | `/pn/parte2/milky/fullsplash/saturation` |  |
+| `parte2.milky.fullsplash.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/fullsplash/ditherThreshold` | `/pn/parte2/milky/fullsplash/ditherThreshold` |  |
+| `parte2.milky.fullsplash.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/fullsplash/secondaryAmount` | `/pn/parte2/milky/fullsplash/secondaryAmount` |  |
+| `parte2.milky.fullsplash.postBlendOpacity` | postBlendOpacity | float | 0 .. 1 | `/p/parte2/milky/fullsplash/postBlendOpacity` | `/pn/parte2/milky/fullsplash/postBlendOpacity` |  |
+| `parte2.milky.fullsplash.flowBlur` | flowBlur | float | 0 .. 1 | `/p/parte2/milky/fullsplash/flowBlur` | `/pn/parte2/milky/fullsplash/flowBlur` |  |
+| `parte2.milky.fullsplash.flowIterations` | flowIterations | int | 0 .. 16 | `/p/parte2/milky/fullsplash/flowIterations` | `/pn/parte2/milky/fullsplash/flowIterations` |  |
+| `parte2.milky.fullsplash.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/fullsplash/seedScale` | `/pn/parte2/milky/fullsplash/seedScale` |  |
+| `parte2.milky.fullsplash.seedRotation` | seedRotation | float | -0.5 .. 0.5 | `/p/parte2/milky/fullsplash/seedRotation` | `/pn/parte2/milky/fullsplash/seedRotation` |  |
+| `parte2.milky.fullsplash.seedPulsePeriod` | seedPulsePeriod | float | 0.02 .. 10 | `/p/parte2/milky/fullsplash/seedPulsePeriod` | `/pn/parte2/milky/fullsplash/seedPulsePeriod` |  |
+| `parte2.milky.fullsplash.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/fullsplash/directionX` | `/pn/parte2/milky/fullsplash/directionX` |  |
+| `parte2.milky.fullsplash.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/fullsplash/directionY` | `/pn/parte2/milky/fullsplash/directionY` |  |
+| `parte2.milky.fullsplash.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/fullsplash/secondaryDirectionX` | `/pn/parte2/milky/fullsplash/secondaryDirectionX` |  |
+| `parte2.milky.fullsplash.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/fullsplash/secondaryDirectionY` | `/pn/parte2/milky/fullsplash/secondaryDirectionY` |  |
+
+### Parte 2 / IKEDA · TRAMA
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.trama.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/trama/opacity` | `/pn/parte2/milky/trama/opacity` |  |
+| `parte2.milky.trama.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/trama/normalRadius` | `/pn/parte2/milky/trama/normalRadius` |  |
+| `parte2.milky.trama.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/trama/normalDepth` | `/pn/parte2/milky/trama/normalDepth` |  |
+| `parte2.milky.trama.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/trama/displaceAmount` | `/pn/parte2/milky/trama/displaceAmount` |  |
+| `parte2.milky.trama.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/trama/unsharpAmount` | `/pn/parte2/milky/trama/unsharpAmount` |  |
+| `parte2.milky.trama.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/trama/unsharpShape` | `/pn/parte2/milky/trama/unsharpShape` |  |
+| `parte2.milky.trama.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/trama/ditherThreshold` | `/pn/parte2/milky/trama/ditherThreshold` |  |
+| `parte2.milky.trama.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/trama/secondaryAmount` | `/pn/parte2/milky/trama/secondaryAmount` |  |
+| `parte2.milky.trama.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/trama/seedScale` | `/pn/parte2/milky/trama/seedScale` |  |
+| `parte2.milky.trama.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/trama/directionX` | `/pn/parte2/milky/trama/directionX` |  |
+| `parte2.milky.trama.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/trama/directionY` | `/pn/parte2/milky/trama/directionY` |  |
+| `parte2.milky.trama.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/trama/secondaryDirectionX` | `/pn/parte2/milky/trama/secondaryDirectionX` |  |
+| `parte2.milky.trama.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/trama/secondaryDirectionY` | `/pn/parte2/milky/trama/secondaryDirectionY` |  |
+
+### Parte 2 / IKEDA · BARRAS
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.barras.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/barras/opacity` | `/pn/parte2/milky/barras/opacity` |  |
+| `parte2.milky.barras.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/barras/normalRadius` | `/pn/parte2/milky/barras/normalRadius` |  |
+| `parte2.milky.barras.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/barras/normalDepth` | `/pn/parte2/milky/barras/normalDepth` |  |
+| `parte2.milky.barras.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/barras/displaceAmount` | `/pn/parte2/milky/barras/displaceAmount` |  |
+| `parte2.milky.barras.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/barras/unsharpAmount` | `/pn/parte2/milky/barras/unsharpAmount` |  |
+| `parte2.milky.barras.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/barras/unsharpShape` | `/pn/parte2/milky/barras/unsharpShape` |  |
+| `parte2.milky.barras.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/barras/ditherThreshold` | `/pn/parte2/milky/barras/ditherThreshold` |  |
+| `parte2.milky.barras.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/barras/secondaryAmount` | `/pn/parte2/milky/barras/secondaryAmount` |  |
+| `parte2.milky.barras.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/barras/seedScale` | `/pn/parte2/milky/barras/seedScale` |  |
+| `parte2.milky.barras.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/barras/directionX` | `/pn/parte2/milky/barras/directionX` |  |
+| `parte2.milky.barras.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/barras/directionY` | `/pn/parte2/milky/barras/directionY` |  |
+| `parte2.milky.barras.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/barras/secondaryDirectionX` | `/pn/parte2/milky/barras/secondaryDirectionX` |  |
+| `parte2.milky.barras.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/barras/secondaryDirectionY` | `/pn/parte2/milky/barras/secondaryDirectionY` |  |
+
+### Parte 2 / IKEDA · RETÍCULA
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.milky.reticula.opacity` | opacity | float | 0 .. 1 | `/p/parte2/milky/reticula/opacity` | `/pn/parte2/milky/reticula/opacity` |  |
+| `parte2.milky.reticula.normalRadius` | normalRadius | float | 0.1 .. 64 | `/p/parte2/milky/reticula/normalRadius` | `/pn/parte2/milky/reticula/normalRadius` |  |
+| `parte2.milky.reticula.normalDepth` | normalDepth | float | -4 .. 4 | `/p/parte2/milky/reticula/normalDepth` | `/pn/parte2/milky/reticula/normalDepth` |  |
+| `parte2.milky.reticula.displaceAmount` | displaceAmount | float | -2 .. 2 | `/p/parte2/milky/reticula/displaceAmount` | `/pn/parte2/milky/reticula/displaceAmount` |  |
+| `parte2.milky.reticula.unsharpAmount` | unsharpAmount | float | 0 .. 5 | `/p/parte2/milky/reticula/unsharpAmount` | `/pn/parte2/milky/reticula/unsharpAmount` |  |
+| `parte2.milky.reticula.unsharpShape` | unsharpShape | float | -3 .. 3 | `/p/parte2/milky/reticula/unsharpShape` | `/pn/parte2/milky/reticula/unsharpShape` |  |
+| `parte2.milky.reticula.ditherThreshold` | ditherThreshold | float | 0.1 .. 10 | `/p/parte2/milky/reticula/ditherThreshold` | `/pn/parte2/milky/reticula/ditherThreshold` |  |
+| `parte2.milky.reticula.secondaryAmount` | secondaryAmount | float | -2 .. 2 | `/p/parte2/milky/reticula/secondaryAmount` | `/pn/parte2/milky/reticula/secondaryAmount` |  |
+| `parte2.milky.reticula.seedScale` | seedScale | float | 0.01 .. 3 | `/p/parte2/milky/reticula/seedScale` | `/pn/parte2/milky/reticula/seedScale` |  |
+| `parte2.milky.reticula.directionX` | direction X | float | -2 .. 2 | `/p/parte2/milky/reticula/directionX` | `/pn/parte2/milky/reticula/directionX` |  |
+| `parte2.milky.reticula.directionY` | direction Y | float | -2 .. 2 | `/p/parte2/milky/reticula/directionY` | `/pn/parte2/milky/reticula/directionY` |  |
+| `parte2.milky.reticula.secondaryDirectionX` | secondaryDirection X | float | -2 .. 2 | `/p/parte2/milky/reticula/secondaryDirectionX` | `/pn/parte2/milky/reticula/secondaryDirectionX` |  |
+| `parte2.milky.reticula.secondaryDirectionY` | secondaryDirection Y | float | -2 .. 2 | `/p/parte2/milky/reticula/secondaryDirectionY` | `/pn/parte2/milky/reticula/secondaryDirectionY` |  |
+
+### Parte 2 / Acciones
+
+| id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
+|---|---|---|---|---|---|---|
+| `parte2.scene.goto` | Ir a escena | acción |  | `/a/parte2/scene/goto` |  |  |
+| `parte2.kick` | Kick | acción |  | `/a/parte2/kick` |  |  |
+| `parte2.kick1` | Kick 1 · señal publicada | acción |  | `/a/parte2/kick1` |  |  |
+| `parte2.snare` | Snare | acción |  | `/a/parte2/snare` |  |  |
+| `parte2.percussion` | Percusión · señal publicada | acción |  | `/a/parte2/percussion` |  |  |
+| `parte2.ink.trigger` | Disparar INK | acción |  | `/a/parte2/ink/trigger` |  |  |
+| `parte2.final.explode` | Disparar explosión | acción |  | `/a/parte2/final/explode` |  |  |
+| `parte2.milky.seed` | Inyectar semilla | acción |  | `/a/parte2/milky/seed` |  |  |
+| `parte2.transport.start` | Start | acción |  | `/a/parte2/transport/start` |  |  |
+| `parte2.transport.continue` | Continue | acción |  | `/a/parte2/transport/continue` |  |  |
+| `parte2.transport.stop` | Stop | acción |  | `/a/parte2/transport/stop` |  |  |
+| `parte2.transport.reset` | Reiniciar todo | acción |  | `/a/parte2/transport/reset` |  |  |
+| `parte2.transport.position` | Posición MIDI (pulsos) | acción |  | `/a/parte2/transport/position` |  |  |
+| `parte2.output.blackoutToggle` | Alternar blackout | acción |  | `/a/parte2/output/blackoutToggle` |  |  |
+| `parte2.fx.pulse` | Impulso · pulso de kick | acción |  | `/a/parte2/fx/pulse` |  |  |
+| `parte2.fx.perc` | Impulso · percusión (por nota) | acción |  | `/a/parte2/fx/perc` |  |  |
+| `parte2.fx.release` | Impulso · soltar todo | acción |  | `/a/parte2/fx/release` |  |  |
+| `parte2.fx.cut` | Impulso · Corte a la mitad | acción |  | `/a/parte2/fx/cut` |  |  |
+| `parte2.fx.slices` | Impulso · Franjas cuantizadas | acción |  | `/a/parte2/fx/slices` |  |  |
+| `parte2.fx.thirds` | Impulso · Tercios | acción |  | `/a/parte2/fx/thirds` |  |  |
+| `parte2.fx.threshold` | Impulso · Umbral 1 bit | acción |  | `/a/parte2/fx/threshold` |  |  |
+| `parte2.fx.mosaic` | Impulso · Mosaico | acción |  | `/a/parte2/fx/mosaic` |  |  |
+| `parte2.fx.mute` | Impulso · Bloque en negro | acción |  | `/a/parte2/fx/mute` |  |  |
+| `parte2.fx.neg` | Impulso · Negativo de bloque | acción |  | `/a/parte2/fx/neg` |  |  |
+| `parte2.fx.freeze` | Impulso · Congelar cuadro | acción |  | `/a/parte2/fx/freeze` |  |  |
+| `parte2.fx.barcode` | Impulso · Código de barras | acción |  | `/a/parte2/fx/barcode` |  |  |
+| `parte2.fx.noise` | Impulso · Ruido binario | acción |  | `/a/parte2/fx/noise` |  |  |
+| `parte2.fx.tear` | Impulso · Desgarro | acción |  | `/a/parte2/fx/tear` |  |  |
+| `parte2.fx.permute` | Impulso · Permutación de bloques | acción |  | `/a/parte2/fx/permute` |  |  |
 
 ## Rutas OSC automáticas (sin mapear nada)
 

@@ -1,4 +1,4 @@
-/** New web control surface. These bindings are explicitly NOT original vvvv MIDI wiring. */
+/** Optional web control surface. Enable a row or use Learn before it receives MIDI. */
 export const PUBLIC_MIDI_PROFILE = 'parte2-public-v1';
 export const PUBLIC_MIDI_CHANNELS = [11, 12, 14, 15, 16];
 export const PUBLIC_MIDI_CC_COUNT = 120;
@@ -39,7 +39,7 @@ export function createParameterMappings(registry, { previous = [] } = {}) {
   for (const spec of parameters) {
     const id = `web.cc.${spec.id}`;
     if (saved.has(id)) { rows.push(copy(saved.get(id))); continue; }
-    rows.push({ id, source: assign(slots, 'cc'), target: spec.id, mode: 'range', output: 'control',
+    rows.push({ id, source: assign(slots, 'cc'), target: spec.id, mode: 'range', output: 'control', enabled: false,
       min: Number.isFinite(spec.min) ? spec.min : 0, max: Number.isFinite(spec.max) ? spec.max : 1,
       label: `Control público · ${spec.label || spec.id}`, origin: 'webextension', profile: PUBLIC_MIDI_PROFILE,
       parameterType: spec.type, ...(spec.options ? { options: copy(spec.options) } : {}),
@@ -51,7 +51,7 @@ export function createParameterMappings(registry, { previous = [] } = {}) {
   for (const spec of actions) {
     const id = `web.note.${spec.id}`;
     if (saved.has(id)) { rows.push(copy(saved.get(id))); continue; }
-    rows.push({ id, source: assign(noteSlots, 'note'), target: spec.id, mode: 'trigger', output: 'action',
+    rows.push({ id, source: assign(noteSlots, 'note'), target: spec.id, mode: 'trigger', output: 'action', enabled: false,
       arg: spec.defaultArg ?? (spec.id === 'scene.goto' ? sceneDefault : spec.id === 'transport.position' ? 0 : true),
       label: `Acción pública · ${spec.label || spec.id}`, origin: 'webextension', profile: PUBLIC_MIDI_PROFILE,
       fidelity: 'New editable web binding; not present in the original vvvv patch.' });
@@ -62,7 +62,7 @@ export function createParameterMappings(registry, { previous = [] } = {}) {
 /** CSV includes original and new profiles if callers pass their complete editable mapping table. */
 export function mappingsToCSV(mappings) {
   if (!Array.isArray(mappings)) throw new TypeError('Se necesita una tabla de mapeos.');
-  const columns = ['id', 'perfil', 'etiqueta', 'tipo', 'canal', 'nota', 'cc', 'osc', 'destino', 'salida', 'modo', 'min', 'max', 'argumento', 'formula', 'escenas'];
+  const columns = ['id', 'perfil', 'etiqueta', 'tipo', 'canal', 'nota', 'cc', 'osc', 'destino', 'salida', 'modo', 'min', 'max', 'argumento', 'formula', 'escenas', 'habilitado'];
   const escape = (value) => {
     const text = value == null ? '' : Array.isArray(value) ? value.join('|') : String(value);
     return `"${text.replaceAll('"', '""')}"`;
@@ -72,7 +72,7 @@ export function mappingsToCSV(mappings) {
     return [row.id, row.profile ?? row.sourcePatch ?? '', row.label, source.kind, source.channel,
       source.note ?? source.notes ?? source.noteRange?.join('..'), source.cc, source.address,
       row.target, row.output, row.mode, row.min, row.max, row.arg ?? row.value,
-      row.formula, row.scenes];
+      row.formula, row.scenes, row.enabled !== false];
   });
   return '\ufeff' + [columns, ...rows].map((row) => row.map(escape).join(',')).join('\r\n') + '\r\n';
 }

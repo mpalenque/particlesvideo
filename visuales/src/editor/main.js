@@ -5,7 +5,7 @@ import { MonitorPanel } from './panels/MonitorPanel.js';
 
 // El editor no tiene estado propio: refleja lo que manda la ventana de salida.
 const state = {
-  registry: [], values: {}, scenes: [], mappings: [], midiInputs: [],
+  registry: [], values: {}, scenes: [], mappings: [], midiInputs: [], midiStatus: null,
   currentScene: null, osc: { connected: false, udpPort: 9000 }, stats: null,
 };
 
@@ -30,6 +30,7 @@ channel.onmessage = (e) => {
       Object.assign(state, {
         registry: m.registry, values: m.values, scenes: m.scenes, mappings: m.mappings,
         midiInputs: m.midiInputs, currentScene: m.currentScene, osc: m.osc ?? state.osc,
+        midiStatus: m.midiStatus,
       });
       panels.scenes.render();
       panels.params.rebuild();
@@ -43,6 +44,7 @@ channel.onmessage = (e) => {
     case 'scene': state.currentScene = m.id; panels.scenes.render(); break;
     case 'mappings': state.mappings = m.mappings; panels.mappings.render(); panels.params.renderReference(); break;
     case 'midiInputs': state.midiInputs = m.midiInputs; panels.scenes.render(); break;
+    case 'midiStatus': state.midiStatus = m.status; panels.scenes.renderMidiStatus(); break;
     case 'oscStatus': state.osc = { connected: m.connected, udpPort: m.udpPort }; panels.scenes.render(); break;
     case 'midi': case 'osc': panels.monitor.push(m); break;
     default: break;

@@ -5,8 +5,10 @@ La operación vigente está en [CONTEXTO-ACTUAL.md](CONTEXTO-ACTUAL.md): **24 pr
 ## Una salida con tres motores visuales
 
 ```text
-Ableton → MIDI → MidiInput → ShowInputRouter → Mapper activo → Params / SceneManager
-OSC UDP9000 + UDP1002 → bridge Node → WebSocket8081 → OscClient ─┘
+Ableton → driver Windows → windows-midi-bridge.py → pipe → osc-bridge.mjs → WebSocket → OscClient → MidiInput
+Ableton → Web MIDI → MidiInput (respaldo por puerto)
+MidiInput → ShowInputRouter → Mapper activo → Params / SceneManager
+OSC UDP9000 + UDP1002 + Ableton UDP2346 → bridge Node → WebSocket8081 → OscClient ─┘
 editor.html / fluids.html / parte2.html → BroadcastChannel vis-bus → Output
 
 Output: Engine → Parte 1 (capas 2D/3D + MLS-MPM + compositor)
@@ -17,7 +19,7 @@ Output: Engine → Parte 1 (capas 2D/3D + MLS-MPM + compositor)
 
 `Engine` es el único bucle visual y renderiza sólo el motor activo. Cuando Fluids o Parte 2 posee el frame, las capas, MLS-MPM y compositor de Parte 1 no trabajan. Los otros motores conservan recursos preparados. Parte 2 no crea otro RAF ni otra entrada MIDI y limita sus envíos GPU pendientes a dos. El audio de Fluids corre en su propio reloj (`AudioContext`) y manda sobre el tiempo de su secuencia; se pausa al entrar en Parte 2.
 
-La integración de Parte 2 está en `src/parte2/Parte2Controller.js` y `src/io/ShowInputRouter.js`; las identidades globales son `parte2:60`…`parte2:80`. `vendor/parte2/system/registry.js` define 444 controles/acciones antes de crear Settings o Bridge. Su adaptador sincroniza Params con el sistema original sin fusionar tablas MIDI ni sesiones. `src/parte2/editor.js` controla ese mismo sistema por mensajes `parte2:*` de `vis-bus`; el editor no instancia un motor visual. `tools/parte2-media-service.mjs` monta el servicio de medios externos en Vite dev/preview. [Contrato completo, archivos y procedencia](integracion-parte2/PLAN-INTEGRACION-PARTE2.md).
+La integración de Parte 2 está en `src/parte2/Parte2Controller.js` y `src/io/ShowInputRouter.js`; las identidades globales son `parte2:60`…`parte2:83` (**81 BOSQUE, 82 INCENDIO y 83 QUILOMBO**, agregadas el 9/9 para los pasajes de Ableton). `vendor/parte2/system/registry.js` define los controles/acciones antes de crear Settings o Bridge. Su adaptador sincroniza Params con el sistema original sin fusionar tablas MIDI ni sesiones. `src/parte2/editor.js` controla ese mismo sistema por mensajes `parte2:*` de `vis-bus`; el editor no instancia un motor visual. `tools/parte2-media-service.mjs` monta el servicio de medios externos en Vite dev/preview. [Contrato completo, archivos y procedencia](integracion-parte2/PLAN-INTEGRACION-PARTE2.md).
 
 | Sistema | Entrada en el repo activo | Responsabilidad |
 |---|---|---|
@@ -39,10 +41,15 @@ La integración de Parte 2 está en `src/parte2/Parte2Controller.js` y `src/io/S
 | Editor Fluids | `fluids.html`, `vendor/radiance/src/integration/editor/entry.tsx` | Punto de entrada React del editor remoto y sus lanes. |
 | Edición remota | `vendor/radiance/src/integration/editor/FluidsRemoteEditor.tsx`, `RemoteTransport.ts` | Playhead, curvas, eventos, gestos, undo/redo e import/export; órdenes a Output. |
 | Preview remoto | `src/radiance/PreviewCapture.js`, `src/radiance/preview.worker.js` | ImageBitmap y JPEG 672×252 a 2 Hz en Worker; no monta otro FluidRuntime. |
+| Impulsos y bancos Parte 2 | `vendor/parte2/system/fx.js`, `fx-shaders.js`, `presets-ikeda.js` | Extensión web (2026-09-09): envolventes de impulsos y tabla de percusión (`FxState`), dos pasadas post sobre la imagen compuesta (geometría y color), banco Milky `ikeda`, técnicas nuevas del warp. Se cablea en `controller.js` (acciones `fx.*`, `kick1`, `percussion`, gates ch7, `aIds()`/`fullId()`, precalentado) y `compositor.js` (`post()`, `blocksControl()`). Maestro `fx.enabled`. |
 | Bus de ventanas | `src/io/Bridge.js` | `BroadcastChannel('vis-bus')`; mensajes generales, `fluids:*` y `parte2:*`. |
-| MIDI | `src/io/MidiInput.js`, `src/io/ShowInputRouter.js`, `src/io/Mapper.js` | Entrada única, canales 1–16, reloj, selección global, Learn y mapper artístico de la parte activa. |
-| OSC | `tools/osc-bridge.mjs`, `src/io/OscClient.js` | UDP 9000 y 1002 → WebSocket 8081 → ShowInputRouter; puertos configurables. |
+| MIDI | `tools/windows-midi-bridge.py`, `tools/native-midi-relay.mjs`, `src/io/OscClient.js`, `src/io/MidiInput.js`, `src/io/ShowInputRouter.js`, `src/io/Mapper.js` | Receptor Windows supervisado, mensajes ordenados, respaldo Web MIDI por puerto, canales 1–16, reloj, selección global y mapper de la parte activa. |
+| OSC | `tools/osc-bridge.mjs`, `src/io/OscClient.js` | UDP 9000, 1002 y Ableton 2346 → WebSocket 8081 → ShowInputRouter; principal editable y entradas adicionales configurables. |
 | Persistencia general | `src/core/Settings.js` y `Mapper.save()` | Ajustes del editor y mapeos; separados del documento Fluids. |
+
+El bridge OSC posee un socket por puerto distinto. `OSC_PORT` configura el principal (9000); `PARTE2_OSC_PORT` y `ABLETON_OSC_PORT` configuran las entradas adicionales (1002 y 2346), y `0` desactiva la adicional correspondiente. El `rebind` del editor cambia sólo el principal: los sockets adicionales permanecen abiertos y se reutilizan cuando el principal coincide con alguno, sin duplicar mensajes.
+
+Cada paquete enviado al navegador conserva `udpPort` como puerto receptor. El mensaje `status` separa `udpPort` (principal configurado) de `udpPorts` (lista de sockets cuya apertura fue confirmada por `ready` y que siguen vigentes); se actualiza al abrir, cerrar, recibir un error, cambiar el principal y conectar un cliente. Un error de formato en un paquete no declara cerrado un socket que sigue escuchando. `OscClient` conserva esa lista, la vacía al perder el WebSocket y la publica mediante `Bridge.hello`/`oscStatus` y `Parte2Controller.state`; ambos editores muestran así las entradas confirmadas.
 
 ## Cambio de escena y contrato de control
 

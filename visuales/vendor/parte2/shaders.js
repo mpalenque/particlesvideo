@@ -136,12 +136,18 @@ const DITHER_MATRIX = array<f32, 16>(
 
 @fragment fn ditherFrag(input: VertexOutput) -> @location(0) vec4f {
   let dimensions = targetSize(params.b.xy);
-  let pixel = vec2u(input.uv * dimensions) % vec2u(8u);
+  // a.y >= 2 (banco ikeda, "píxel grande"): la matriz se aplica por celdas de a.y texels y el
+  // historial se muestrea en el centro de la celda, así el dither se ve como píxeles gordos
+  // con la trama Bayer legible a 8 m. Con 0 (default) es el dither original texel a texel.
+  let cell = max(params.a.y, 1.0);
+  let coarse = floor(input.uv * dimensions / cell);
+  let pixel = vec2u(coarse) % vec2u(8u);
   // Keep the original unusual 8x8 quadrant offsets and HLSL [x][y] order.
   let index = (pixel.x % 4u) * 4u + pixel.y % 4u;
   let bias = select(0.0, 3.0, pixel.x < 4u && pixel.y >= 4u);
   let threshold = (DITHER_MATRIX[index] + bias) / max(params.a.x * 10.0, 0.0000001);
-  let rgb = sourceAt(input.uv, 0.0).rgb;
+  let sampleUv = select(input.uv, (coarse + vec2f(0.5)) * cell / dimensions, params.a.y >= 2.0);
+  let rgb = sourceAt(sampleUv, select(0.0, log2(cell), params.a.y >= 2.0)).rgb;
   return vec4f(select(vec3f(0.0), vec3f(1.0), rgb >= vec3f(threshold)), 1.0);
 }
 
@@ -278,7 +284,9 @@ fn rgbToHsv(rgb: vec3f) -> vec3f {
     let vertical = abs(cell.x - round(cell.x));
     let horizontal = abs(cell.y - round(cell.y));
     // Installed FeralTic grid indices are [0,2,1],[1,2,3]: diagonal x+y=0.
-    let diagonal = abs((cell.x + cell.y) - round(cell.x + cell.y)) * 0.7071067811865475;
+    // c.w = 1 (banco ikeda) quita la diagonal: sólo líneas ortogonales. Con 0 (default, patch
+    // original) la grilla conserva la diagonal FeralTic y el render es idéntico.
+    let diagonal = select(abs((cell.x + cell.y) - round(cell.x + cell.y)) * 0.7071067811865475, 1e9, params.c.w > 0.5);
     let edgeDistance = min(vertical, min(horizontal, diagonal));
     let gridUnitsPerPixel = 2.0 * subdivisions / (max(dimensions.x, dimensions.y) * max(params.a.z, 0.0000001));
     let halfWidth = 0.5 * max(params.b.w, 1.0) * gridUnitsPerPixel;

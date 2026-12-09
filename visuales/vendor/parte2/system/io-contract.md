@@ -2,6 +2,8 @@
 
 Las entradas llegan a `Mapper.dispatch(message)`. El mapper no conoce texturas, renderers ni escenas gráficas: escribe únicamente mediante `onControl(path, value, metadata)` y `onAction(action, value, metadata)`. `MidiInput` es el único adaptador que solicita acceso a Web MIDI. El output debe ser dueño de ambas instancias; un editor remoto envía órdenes y observa su estado.
 
+**Mapeos v5 (9/9/2026):** `web.cc.*` y `web.note.*` del perfil `parte2-public-v1` requieren habilitación explícita o Learn. `setMappings` deshabilita filas antiguas de ese perfil sin flag `enabled` y sin `learned`, también en imports. Se conservan flags explícitos y filas aprendidas. Learn habilita la fila al asignar su fuente. Las notas/OSC originales y `web.fx.*` no pertenecen a este perfil opcional y siguen activos.
+
 ## Fuentes inspeccionadas
 
 - `MIDI SEQ PLAYER.v4p`, instanciado por `player maximus.v4p` y `ROOT PLAYER.v4p`: perfil activo de Parte 2.
@@ -135,3 +137,7 @@ Persistencia aislada: `parte2.midiInputs`, `parte2.mappings`; no modifica `vis.m
 ## Validación
 
 `node --test system/*.test.mjs` comprueba MIDI, clock/SPP, selectores, OR, colas, Note Off sin Note On previo, Learn, migración, persistencia, selección/reconexión del puerto, cobertura de controles, OSC y host adapter. `midi-native-probe.mjs` abrió el puerto real `loopMIDI Port`; no llegaron mensajes externos durante los ocho segundos observados. `midi-show-test.mjs` comprueba eventos MIDI en el listener de ese puerto: notas, escenas, capas, efectos y transición demo→show, sin emitir MIDI al resto del sistema. Evidencia en `captures/midi-*-validation.json`.
+
+## Extensión web 2026-09-09: impulsos, bancos Milky y deformación
+
+No forma parte del patch vvvv. Filas nuevas marcadas `origin: 'webextension'`: `web.fx.kick2` (ch1 n2 → acción `fx.tear`) y `web.fx.808` (ch1 n4 → acción `fx.mute`). Las señales que el patch publicaba sin consumidor gráfico pasan a tener uno dentro del sistema: `kick1` → `fx.pulse`, `percussion` → `fx.perc` (tabla por número de nota), `graphics.blocks.0..5` → congelar el bloque mientras se sostiene. `/fx3` sigue sin consumidor. Todo cuelga de `fx.enabled`; detalle en `PARTE 1/PLAN-PARTE2-FX.md` y `docs/CONFIGURACION.md`. Mapeos versión 4: agrega las filas web faltantes sólo a tablas que conservan el perfil público.

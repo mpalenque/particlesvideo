@@ -1,6 +1,10 @@
 import { MidiClock } from './midi.js';
+import { QUILOMBO_MAPPINGS, upgradeQuilomboMappings } from './quilombo-mappings.js';
+import { FINAL_OSC_MAPPINGS, upgradeFinalOscMappings } from './final-osc-mappings.js';
 
-export const MAPPINGS_VERSION = 3;
+// v5: the generated CC/action profile requires explicit enable or Learn. Existing
+// enabled/disabled choices and learned rows survive; original show notes/OSC stay active.
+export const MAPPINGS_VERSION = 11;
 export const FULL_PRESET_IDS = ['full1', 'full3', 'full2', 'fullsplash', 'final'];
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
@@ -67,9 +71,34 @@ export function createDefaultMappings() {
     valueFrom: 'argument', label: `OSC /fx${number}`, sourcePatch: 'player maximus.v4p → osc send.v4p',
     sourceNodes: 'UDP371 port1002 → S+H320 → OSCDecoder → AsValue → S+H → S(Value)',
     formula: 'Numeric argument passed directly, without normalization or clamp.' });
-  return rows;
+  // `/fx3` sigue sin consumidor por defecto (fidelidad al patch): si Manuel quiere usarlo
+  // como intensidad de la deformación por kick, se aprende con Learn sobre `fx.warp.amount`
+  // o se manda `/p/fx/warp/amount`.
+  // Extensión web (2026-09-09): las otras dos notas del rack de batería del set, que el patch
+  // original no escuchaba. Segundo kick (contratiempo) → desgarro; 808 → bloque en negro.
+  // Se distinguen del perfil original por `origin`; el impulso se apaga con `fx.<id>.enabled`.
+  for (const [id, number, target, label] of [['web.fx.kick2', 2, 'fx.tear', 'Segundo kick → desgarro'], ['web.fx.808', 4, 'fx.mute', '808 → bloque en negro']]) {
+    rows.push({ id, source: note(1, number), target, mode: 'trigger', output: 'action', edge: 'perNote', label, origin: 'webextension',
+      fidelity: 'Nota del rack de batería del set actual; sin fila en el patch original.' });
+  }
+  return [...FINAL_OSC_MAPPINGS.map(row => clone(row)), ...rows, ...QUILOMBO_MAPPINGS.map(row => clone(row))];
 }
 export const DEFAULT_MAPPINGS = createDefaultMappings();
+
+/** Version 7 restores the exact three stock rows disabled together for the
+ * temporary FINAL inspection. A partial/custom setup and choices saved by v7
+ * remain untouched; restoring show triggering does not replace learned MIDI. */
+export function upgradeFinalShowMappings(rows, version = 6) {
+  if (version >= 7) return rows;
+  const ids = ['vvvv.full.milky.preset', 'vvvv.full.milky.gate', 'vvvv.button'];
+  const inspectionState = ids.every(id => {
+    const row = rows.find(item => item.id === id);
+    if (!row || row.enabled !== false || row.learned) return false;
+    const stock = { ...row }; delete stock.enabled;
+    return stableJSON(stock) === stableJSON(DEFAULT_MAPPINGS.find(item => item.id === id));
+  });
+  return inspectionState ? rows.map(row => ids.includes(row.id) ? { ...row, enabled: true } : row) : rows;
+}
 const stableJSON = (value) => JSON.stringify(value, function (_key, item) {
   return item && !Array.isArray(item) && typeof item === 'object'
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : item;
@@ -137,11 +166,11 @@ export class Mapper {
   constructor({ onControl = noop, onAction = noop, getValue = () => undefined,
     getScene = () => undefined, getDefinition = () => undefined, hasAction = () => false,
     onEvent = noop, storage = globalThis.localStorage, storageKey = 'parte2.mappings',
-    defaults = DEFAULT_MAPPINGS, autoOsc = true,
+    defaults = DEFAULT_MAPPINGS, autoOsc = true, webRows = null,
     setTimer = (callback, delay) => globalThis.setTimeout(callback, delay),
     clearTimer = (id) => globalThis.clearTimeout(id) } = {}) {
     Object.assign(this, { onControl, onAction, getValue, getScene, getDefinition, hasAction,
-      onEvent, storage, storageKey, autoOsc, setTimer, clearTimer });
+      onEvent, storage, storageKey, autoOsc, webRows, setTimer, clearTimer });
     this.defaults = validateRows(defaults);
     this.mappings = [];
     this.states = new Map();
@@ -173,7 +202,20 @@ export class Mapper {
           // transform, scene filter, label or explicitly chosen edge survives.
           if (index >= 0 && stableJSON(rows[index]) === stableJSON(previous)) rows[index] = clone(corrected);
         }
-        this.setMappings(rows, { persist: version < MAPPINGS_VERSION });
+        if (version < 4) {
+          // Filas web para los controles nuevos (impulsos, bancos, deformación). Sólo si la
+          // tabla guardada conserva el perfil público (tiene filas web): una tabla vaciada o
+          // recortada a mano se respeta. Las fuentes CC/nota se asignan sobre las que la
+          // tabla ya ocupa, para no pisar una aprendida: el controlador presta
+          // `webRows(previous)` = createParameterMappings con `previous`.
+          const saved = rows.filter((row) => row.origin === 'webextension' && /^web\.(cc|note)\./.test(row.id));
+          if (saved.length) {
+            const ids = new Set(rows.map((row) => row.id));
+            const fresh = this.webRows ? this.webRows(saved) : this.defaults.filter((row) => /^web\.(cc|note)\./.test(row.id));
+            for (const row of [...fresh, ...this.defaults.filter((row) => /^web\.fx\./.test(row.id))]) if (!ids.has(row.id)) { rows.push(clone(row)); ids.add(row.id); }
+          }
+        }
+        this.setMappings(upgradeFinalOscMappings(upgradeFinalShowMappings(upgradeQuilomboMappings(rows, version), version), version), { persist: version < MAPPINGS_VERSION });
       }
     } catch (error) { this._emit('warning', { message: 'Mapeos guardados inválidos; se usan los defaults.', error }); }
     return this.list();
@@ -181,6 +223,13 @@ export class Mapper {
   list() { return clone(this.mappings); }
   setMappings(rows, { persist = false } = {}) {
     const validated = validateRows(rows); // Validate before releasing or mutating current mappings.
+    // Applies to startup and imported sessions too: old public rows did not carry
+    // an enabled flag and intercepted unrelated show CCs (ch11 CC3 flattened FINAL).
+    // Keep their assignments editable while requiring a deliberate opt-in.
+    for (const row of validated) {
+      if (row.profile === 'parte2-public-v1' && /^web\.(cc|note)\./.test(row.id)
+        && row.enabled === undefined && !row.learned) row.enabled = false;
+    }
     this.releaseAll();
     this.mappings = validated;
     if (persist) this.save();
@@ -195,7 +244,8 @@ export class Mapper {
   importJson(json, { persist = true } = {}) {
     const document = typeof json === 'string' ? JSON.parse(json) : json;
     const rows = Array.isArray(document) ? document : document?.mappings;
-    return this.setMappings(rows, { persist });
+    const version = Array.isArray(document) ? MAPPINGS_VERSION : document?.version ?? 1;
+    return this.setMappings(upgradeFinalOscMappings(validateRows(rows), version), { persist });
   }
   resetToDefault() { this.cancelLearn(); return this.setMappings(this.defaults, { persist: true }); }
   on(type, callback) {
@@ -254,6 +304,7 @@ export class Mapper {
       row.max ??= definition?.max ?? 1;
     }
     row.learned = true;
+    row.enabled = true;
     this.cancelLearn();
     this.save();
     this._emit('mappings', this.list());

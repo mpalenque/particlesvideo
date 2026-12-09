@@ -25,6 +25,7 @@ export class DDSLibrary {
     this.pending = new Map();
     this.jobs = [];
     this.pins = new Map();
+    this.failedClips = new Map();
     this.active = 0;
     this.bytes = 0;
     this.disposed = false;
@@ -38,25 +39,23 @@ export class DDSLibrary {
   /** A clip is playable only when every frame the transport can request exists. */
   isPlayable(clipId) {
     const clip = this.clip(clipId);
-    return !!clip && clip.frameCount > 0 && (clip.complete === true || clip.availableFrames === clip.frameCount
+    return !!clip && !clip.headerError && !this.failedClips.has(clip.id) && clip.frameCount > 0 && (clip.complete === true || clip.availableFrames === clip.frameCount
       || (clip.placeholder === true && clip.availableFrames > 0));
   }
   playableClips() { return this.manifest.clips.filter(clip => this.isPlayable(clip.id)); }
 
-  /** TEMPORARY fallback for the missing catalog media (56 of 68 clips are not on
-   * this machine). The MIDI selector floor(velocity/127×68)%68 keeps producing
-   * indices 12–67; without a substitute those decks stay black while their gate
-   * is open. Deterministic: requested index N → playable[N % playable.length],
-   * so the same velocity always shows the same substitute. Returns the clip
-   * itself when it is playable, or null when nothing is playable at all.
-   * Remove/disable (media.fallback=false) once the original DDS are restored.
-   */
+  /** Keep note/velocity selection intact; only substitute unavailable media.
+   * Complete animations take priority over offline rehearsal stills. Failed
+   * reads quarantine a clip until the catalog is reloaded, avoiding a retry
+   * storm while every deck tries to play a missing/corrupt sequence. */
   substitute(clipId) {
     const clip = this.clip(clipId);
     if (!clip) return null;
-    if (this.isPlayable(clip.id)) return clip;
     const playable = this.playableClips();
-    return playable.length ? playable[clip.index % playable.length] : null;
+    const animated = playable.filter(item => !item.placeholder);
+    const candidates = animated.length ? animated : playable;
+    if (candidates.includes(clip)) return clip;
+    return candidates.length ? candidates[clip.index % candidates.length] : null;
   }
   isAvailable(clipId, frame) {
     const clip = this.clip(clipId);
@@ -119,7 +118,11 @@ export class DDSLibrary {
         this.trim(job.key);
         this.stats.loads++;
         job.resolve(wrapper);
-      }).catch(error => { this.stats.failures++; job.reject(error); }).finally(() => {
+      }).catch(error => {
+        this.stats.failures++;
+        if (error.name !== 'AbortError') this.failedClips.set(job.clip.id, error.message);
+        job.reject(error);
+      }).finally(() => {
         this.pending.delete(job.key); this.active--; this.pump();
       });
     }
@@ -233,12 +236,16 @@ export class SequenceDeck {
   setClip(id, { reset = false } = {}) {
     const clip = this.library.clip(id);
     if (!clip) throw new Error(`Clip desconocido: ${id}.`);
-    this.library.unpin(this.id);
+    // Keep the visible frame pinned across clip switches. A new Note On may
+    // arrive before the next DDS read completes; it must not clear the layer.
+    const previous = this.texture;
+    if (previous) this.library.pin(this.id, previous.clipId, previous.frame);
+    else this.library.unpin(this.id);
     this.clipId = clip.id;
     if (reset) this.phase = (this.reverse ? -1 : 1) * (this.speed < 0 ? -1 : 1) < 0 ? this.end : this.start;
     this.phase = clamp(this.phase, 0, 1);
     this.frame = Math.floor(this.phase * Math.max(0, clip.frameCount - 1));
-    this._pendingAdvance = null; this._requested = null; this._lastTexture = null; this._pingDirection = 1;
+    this._pendingAdvance = null; this._requested = null; this._lastTexture = previous; this._pingDirection = 1;
     this.status = 'loading'; this.error = null;
     this.ensure(this.frame); this.prefetch();
     return this;
