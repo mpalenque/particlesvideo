@@ -46,6 +46,16 @@ export class MlsMpmSimulator {
     // que bajar la fracción también baja el costo. Y al subirla, las que entran NACEN EN EL CENTRO
     // de la caja en vez de aparecer donde las dejó la escena anterior — ver `spawnRange`.
     params.define({ id: 'particles.fraction', type: 'float', min: 0.02, max: 1, default: 1, label: 'Fracción de palitos', group: 'particles' });
+    // DORMIR el fluido cuando no se ve. Medido en la RTX 3090 sin tope de fps (2026-12-09): en
+    // las escenas 1 a 9 y 27 a 29 los palitos no se dibujan y aun así la simulación era el 80 %
+    // del cuadro (1,4 ms contra 0,3 con esto prendido, que es lo que cuesta dibujar la capa 2D).
+    //
+    // Apagado de fábrica, a propósito: con el fluido dormido la masa queda CONGELADA donde estaba
+    // al apagarse en vez de seguir moviéndose sin que nadie la vea. En el orden del show no cambia
+    // nada (la 10 y la 11 vuelven a sembrar todo), pero saltando escenas en un ensayo la masa
+    // arranca desde otro lugar, y eso en la máquina que ya anda sobrada no hace falta tocarlo.
+    // Lo prende el perfil `mac` (`master.perfil`).
+    params.define({ id: 'particles.sleepHidden', type: 'bool', default: false, label: 'Dormir el fluido si no se ve', group: 'particles', sceneReset: false });
     params.define({ id: 'particles.baseColor', type: 'color', default: '#FF0000', label: 'Color base', group: 'particles' });
     // EL OTRO COLOR, el que espera su turno. `particles.colorFlip` intercambia los dos, así que
     // cada disparo cambia el color de la masa y el siguiente lo devuelve. Se hace intercambiando
@@ -831,6 +841,11 @@ export class MlsMpmSimulator {
       this._pendingFill = false;
       await this.renderer.computeAsync(this.kernels.fillColumn);
     }
+    // Los kernels de un solo disparo de arriba (reset, nacimiento, llenado) corren SIEMPRE: una
+    // escena puede sembrar con los palitos todavía en opacidad 0. Lo único que se saltea es el
+    // paso de física. El umbral es el mismo de `StickRenderer.update` (`object.visible`): si se
+    // cambia uno hay que cambiar el otro, o quedan palitos a la vista sin moverse.
+    if (p.get('particles.sleepHidden') && p.get('particles.opacity') * p.get('layer3d.opacity') <= 0.001) return;
     await this.renderer.computeAsync([
       this.kernels.clearGrid, this.kernels.p2g1, this.kernels.p2g2, this.kernels.updateGrid, this.kernels.g2p,
     ]);

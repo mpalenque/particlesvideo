@@ -291,6 +291,7 @@ export class StickRenderer {
     const opacity = p.get('particles.opacity') * p.get('layer3d.opacity');
 
     this.u.opacity.value = opacity;
+    // Este umbral lo repite el simulador para `particles.sleepHidden`: van juntos.
     this.object.visible = opacity > 0.001;
     this.geometry.instanceCount = count;
 

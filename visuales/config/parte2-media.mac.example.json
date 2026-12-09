@@ -1,0 +1,11 @@
+{
+  "ddsRoots": [
+    "/Volumes/SHOW/PARTE2-MEDIA/dds",
+    "/Volumes/SHOW/PARTE2-MEDIA/dds2",
+    "/Volumes/SHOW/PARTE2-MEDIA/resize"
+  ],
+  "inkRoot": "/Volumes/SHOW/PARTE2-MEDIA/ink",
+  "allowPlaceholders": false,
+  "placeholderDDSRoot": "placeholder/parte2/dds",
+  "placeholderInkRoot": "placeholder/parte2/ink"
+}

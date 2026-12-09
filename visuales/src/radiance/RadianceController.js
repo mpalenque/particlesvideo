@@ -62,6 +62,12 @@ export class RadianceController {
       label: 'Ganancia de luz · Fluids', group: 'fluids', sceneReset: false });
     params.define({ id: 'fluids.supersample', type: 'float', min: 1, max: 2, default: 2,
       label: 'Supersampling (2 = sin rayado)', group: 'fluids', sceneReset: false });
+    // Resolución del campo de luz: `high` 1024², `balanced` 512², `safe` 256².
+    // Es EL costo de Fluids y no depende del supersampling de arriba; son dos
+    // perillas separadas a propósito (ver `setDprCap` en el runtime). `high` es
+    // el show tal como se armó; las otras existen para una máquina que no llega.
+    params.define({ id: 'fluids.quality', type: 'enum', options: ['high', 'balanced', 'safe'], default: 'high',
+      label: 'Campo de luz (high 1024 · balanced 512 · safe 256)', group: 'fluids', sceneReset: false });
     // El motor libre sigue registrado como capacidad, sin escena: sus faders
     // son estado vivo, no del show.
     for (const [key, [min, max, value, label]] of Object.entries(LIVE)) {
@@ -165,7 +171,10 @@ export class RadianceController {
       this.session.setVolume(this.params.get('fluids.volume'));
       await this.session.load().catch(error => { if (!this.session.doc) throw error; });
       if (!this.runtime) {
-        this.runtime = new FluidRuntime({ supersample: this.params.get('fluids.supersample') });
+        this.runtime = new FluidRuntime({
+          supersample: this.params.get('fluids.supersample'),
+          quality: this.params.get('fluids.quality'),
+        });
         try { await this.runtime.init(this.host); }
         catch (error) { this.runtime.dispose(); this.runtime = null; throw error; }
       }
@@ -382,6 +391,7 @@ export class RadianceController {
     this.params.onChange('fluids.supersample', scale => {
       this.runtime?.resize(2688, 1008, scale);
     });
+    this.params.onChange('fluids.quality', quality => { this.runtime?.setQuality(quality); });
     const unlock = () => {
       void this.session.armAudio().then(() => { this._refreshPanel(); this.publishState(); });
     };

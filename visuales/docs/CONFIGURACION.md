@@ -37,6 +37,41 @@ El puerto UDP principal se puede cambiar desde el editor y se conserva en `vis.o
 
 El estado OSC del editor principal y de Parte 2 enumera los **puertos realmente abiertos**. «Bridge conectado · sin puertos OSC confirmados» indica que el WebSocket está conectado pero todavía no hay un receptor UDP confirmado; la conexión por sí sola no demuestra recepción desde Ableton. Al desconectarse se borra la lista. Cambiar una variable de entorno requiere reiniciar el bridge.
 
+## Arranque en macOS (MacBook Pro M4 Pro)
+
+Escrito el 2026-12-09 **sin una Mac para probarlo**: el orden y las trampas están en [PLAN-MAC-M4PRO.md](../../../PLAN-MAC-M4PRO.md), sección «Primer arranque». Lo que sigue es el resumen operativo.
+
+```bash
+cd particlesvideo/visuales
+npm ci                                   # nunca copiar node_modules desde Windows
+cp config/parte2-media.mac.example.json config/parte2-media.local.json   # y ajustar las rutas
+./tools/launch-show.command --preparar   # la primera vez: ventana común, para ver el permiso MIDI
+./tools/launch-show.command              # después: salida en kiosk sobre el proyector + editor
+```
+
+`ABRIR VISUALES.command`, en la raíz de `PARTE 1`, es el doble clic equivalente al `.bat` de Windows. El lanzador levanta `caffeinate -dims npm start` si el servidor no está arriba, busca la segunda pantalla y abre la salida ahí en kiosk a 2688 × 1008; si no encuentra segunda pantalla abre una ventana común. Variables: `VIS_POS_X` / `VIS_POS_Y` (posición a mano si la detección falla), `VIS_KIOSK=0` (sin kiosk), `VIS_CHROME_PROFILE` (perfil de Chrome del show), `CHROME_PATH`.
+
+Diferencias con Windows que cambian la operación:
+
+- **MIDI:** no hay loopMIDI ni receptor nativo (`tools/windows-midi-bridge.py` es sólo de Windows y se desactiva solo). Ableton manda por el **IAC Driver** (Audio MIDI Setup → Estudio MIDI → IAC → «El dispositivo está activo») y la página lo recibe por Web MIDI. El permiso es por dirección **y por perfil de Chrome**: por eso el lanzador usa siempre el mismo perfil.
+- **Medios de Parte 2:** en macOS `config/parte2-media.local.json` (o `PARTE2_DDS_ROOT` / `PARTE2_INK_ROOT`) es obligatorio; las rutas por defecto son las de `E:`.
+- **Audio de Fluids:** lo reproduce la página, así que sale por la **salida por defecto de macOS**. Tiene que ser la misma interfaz que usa Ableton.
+- **Pantalla:** la ventana de salida tiene que vivir en el proyector a **60 Hz**. En el panel ProMotion de la Mac el navegador corre a 120 y el show no está pensado para eso.
+
+## Perfiles de máquina
+
+`master.perfil` (editor → master → «Perfil de máquina») aplica de una vez un juego de ajustes de calidad: `completo` (la RTX 3090, no toca nada), `mac` y `macLiviano`. La tabla y sus reglas están en `src/config/perfiles.js`; cuánto devuelve cada palanca, en [perf/PALANCAS.md](perf/PALANCAS.md).
+
+- Se aplica **sólo al cambiarlo**, nunca al arrancar. Lo que el perfil nuevo no lista vuelve al valor de fábrica.
+- Queda guardado en `vis.settings` como cualquier ajuste del editor, y lo que se retoque a mano después también.
+- Elegirlo **pisa** esos params aunque se hubieran tocado a mano antes.
+
+Para medir una máquina: `node tools/bench-show.mjs --ventana --comparar docs/perf/base-rtx3090.json` (un solo Chrome a la vez, Ableton abierto si se quiere la cifra real del show). `--libre` saca el tope de 60 fps y sirve para **comparar palancas entre sí**, no para saber si el show llega a 60.
+
+## Respaldo de los ajustes del navegador
+
+Los mapeos, los ajustes del editor, la sesión de Parte 2 y el documento de Fluids viven en el `localStorage` de Chrome, por perfil y por dirección: **no viajan con GitHub ni con la carpeta**. `http://localhost:5173/respaldo.html` los baja a un JSON y los vuelve a cargar en otra computadora. Abrirla en el mismo Chrome donde corre el show. Al restaurar, las claves que dependen de la máquina (`vis.quality`, `vis.midiInputs`, `vis.midiInputs.all.v1`, `parte2.midiInputs`) vienen destildadas. El perfil de máquina viaja dentro de `vis.settings`: elegir el de la Mac **después** de restaurar.
+
 ## Pantalla completa y conexión MIDI
 
 En la **salida**, **F** entra en pantalla completa mostrando sólo el contenido de Parte 1, Fluids o Parte 2: se ocultan la botonera inferior, los FPS, el estado de Fluids y el cursor. **Escape** sale; F también permite salir. Al salir se recupera la visibilidad anterior de los controles. **I** muestra/oculta los FPS; S conserva su función de ocultar el menú. Los atajos no actúan mientras se escribe en un campo del editor.

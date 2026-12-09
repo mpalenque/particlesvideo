@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visuales LED · respaldo de ajustes</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 32px 16px 64px; background: #0b0c0f; color: #dfe3ea; font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid #262a33; }
+  p { margin: 8px 0; color: #aab1bd; }
+  code { background: #171a20; padding: 1px 5px; border-radius: 4px; font-size: 13px; color: #dfe3ea; }
+  .origen { color: #7d8594; font-size: 13px; }
+  ul { list-style: none; margin: 12px 0; padding: 0; border: 1px solid #262a33; border-radius: 8px; }
+  li { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-top: 1px solid #1b1e25; }
+  li:first-child { border-top: 0; }
+  li label { display: flex; gap: 10px; align-items: baseline; flex: 1; cursor: pointer; }
+  li .clave { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: #fff; }
+  li .que { color: #8d95a3; font-size: 13px; flex: 1; }
+  li .peso { color: #6c7482; font-size: 12px; white-space: nowrap; }
+  li.maquina .que { color: #c9a35a; }
+  .vacio { padding: 14px 12px; color: #7d8594; }
+  button, .archivo { font: inherit; background: #e9ecf1; color: #0b0c0f; border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.suave { background: #1d2129; color: #dfe3ea; font-weight: 400; }
+  input[type=file] { display: none; }
+  .fila { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .aviso { min-height: 1.5em; color: #8fd19e; }
+  .aviso.mal { color: #ff8a80; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Respaldo de ajustes</h1>
+  <p class="origen" id="origen"></p>
+  <p>
+    Los mapeos MIDI/OSC, los ajustes del editor, la sesión de Parte 2 y el documento de Fluids
+    <strong>no están en GitHub</strong>: los guarda Chrome, por perfil y por dirección. Esta página
+    los baja a un archivo y los vuelve a cargar en otra computadora.
+  </p>
+  <p>
+    Abrila en <strong>el mismo Chrome donde corre el show</strong> (el que abre el lanzador), porque
+    cada perfil de Chrome tiene su propio almacenamiento.
+  </p>
+
+  <h2>1 · Guardar lo de esta computadora</h2>
+  <ul id="actual"></ul>
+  <div class="fila">
+    <button id="bajar">Descargar respaldo</button>
+    <button class="suave" id="todas">Marcar todas</button>
+    <button class="suave" id="ninguna">Ninguna</button>
+  </div>
+
+  <h2>2 · Cargar un respaldo en esta computadora</h2>
+  <p>
+    Lo que restaures <strong>reemplaza</strong> lo que esta computadora tenga en esas claves. Las
+    marcadas en amarillo dependen de la máquina (nombres de puertos MIDI, calidad) y por eso
+    vienen destildadas: en una computadora nueva conviene elegirlas ahí.
+  </p>
+  <div class="fila">
+    <label class="archivo" for="archivo">Elegir archivo…</label>
+    <input type="file" id="archivo" accept="application/json,.json">
+    <span id="nombreArchivo" class="origen"></span>
+  </div>
+  <ul id="entrante" hidden></ul>
+  <div class="fila">
+    <button id="restaurar" disabled>Restaurar lo marcado</button>
+  </div>
+  <p class="aviso" id="aviso"></p>
+  <p>
+    Después de restaurar hay que <strong>recargar</strong> la salida y el editor. El perfil de
+    máquina (<code>master.perfil</code>) viaja dentro de <code>vis.settings</code>: si el respaldo
+    viene de la PC, elegí el perfil de la Mac en el editor <em>después</em> de restaurar.
+  </p>
+</main>
+
+<script>
+// Página autónoma a propósito: no importa nada del show, así sirve aunque el show no arranque
+// (por ejemplo, para rescatar los ajustes de una instalación rota).
+
+// Para qué sirve cada clave conocida. Una clave que no esté acá igual se lista y se respalda.
+const CLAVES = {
+  'vis.settings': 'Ajustes del editor que no son de escena (incluye el perfil de máquina)',
+  'vis.mappings': 'Mapeos MIDI/OSC de Parte 1 y Fluids',
+  'vis.oscPort': 'Puerto OSC',
+  'vis.radiance.show.v1': 'Documento de Fluids (secuencia de la 25 y ajustes de la 26)',
+  'parte2.session.v1': 'Sesión de Parte 2 (cues, decks, bancos Milky)',
+  'parte2.mappings': 'Mapeos de Parte 2',
+  'vis.quality': 'Calidad elegida en esta máquina',
+  'vis.midiInputs': 'Puertos MIDI activados (por nombre de puerto)',
+  'vis.midiInputs.all.v1': 'Marca de «todos los puertos MIDI»',
+  'parte2.midiInputs': 'Puertos MIDI de Parte 2 (por nombre de puerto)',
+};
+// Dependen de la computadora: los nombres de los puertos MIDI de Windows (loopMIDI) no existen
+// en macOS (IAC), y la calidad se elige según la GPU.
+const DE_MAQUINA = new Set(['vis.quality', 'vis.midiInputs', 'vis.midiInputs.all.v1', 'parte2.midiInputs']);
+
+const $ = (id) => document.getElementById(id);
+const peso = (texto) => {
+  const bytes = new Blob([texto]).size;
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+};
+
+function avisar(texto, mal = false) {
+  $('aviso').textContent = texto;
+  $('aviso').classList.toggle('mal', mal);
+}
+
+function fila(clave, valor, marcada) {
+  const li = document.createElement('li');
+  if (DE_MAQUINA.has(clave)) li.classList.add('maquina');
+  const label = document.createElement('label');
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = marcada;
+  check.dataset.clave = clave;
+  const nombre = document.createElement('span');
+  nombre.className = 'clave';
+  nombre.textContent = clave;
+  const que = document.createElement('span');
+  que.className = 'que';
+  que.textContent = CLAVES[clave] ?? 'Clave sin descripción';
+  const tam = document.createElement('span');
+  tam.className = 'peso';
+  tam.textContent = peso(valor);
+  label.append(check, nombre, que);
+  li.append(label, tam);
+  return li;
+}
+
+function listar(ul, datos, marcar) {
+  ul.replaceChildren();
+  const claves = Object.keys(datos).sort();
+  if (!claves.length) {
+    const li = document.createElement('li');
+    li.className = 'vacio';
+    li.textContent = 'No hay nada guardado.';
+    ul.append(li);
+    return;
+  }
+  for (const clave of claves) ul.append(fila(clave, datos[clave], marcar(clave)));
+}
+
+const marcadas = (ul) => [...ul.querySelectorAll('input:checked')].map(c => c.dataset.clave);
+
+function leerActual() {
+  const datos = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const clave = localStorage.key(i);
+    datos[clave] = localStorage.getItem(clave);
+  }
+  return datos;
+}
+
+let actual = {};
+let entrante = {};
+
+function refrescar() {
+  actual = leerActual();
+  // Al guardar va todo: el archivo es la copia completa, y qué se restaura se decide al cargar.
+  listar($('actual'), actual, () => true);
+  $('bajar').disabled = !Object.keys(actual).length;
+}
+
+$('origen').textContent = `Almacenamiento de ${location.origin}`;
+$('todas').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = true; });
+$('ninguna').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = false; });
+
+$('bajar').onclick = () => {
+  const claves = marcadas($('actual'));
+  if (!claves.length) return avisar('No hay ninguna clave marcada.', true);
+  const respaldo = {
+    formato: 1,
+    origen: location.origin,
+    fecha: new Date().toISOString(),
+    plataforma: navigator.platform,
+    claves: Object.fromEntries(claves.map(c => [c, actual[c]])),
+  };
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' }));
+  enlace.download = `visuales-respaldo-${respaldo.fecha.slice(0, 10)}.json`;
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+  avisar(`Respaldo descargado: ${claves.length} claves.`);
+};
+
+$('archivo').onchange = async (ev) => {
+  const archivo = ev.target.files[0];
+  if (!archivo) return;
+  $('nombreArchivo').textContent = archivo.name;
+  $('restaurar').disabled = true;
+  $('entrante').hidden = true;
+  try {
+    const respaldo = JSON.parse(await archivo.text());
+    const claves = respaldo?.claves;
+    if (respaldo?.formato !== 1 || !claves || typeof claves !== 'object' || Array.isArray(claves)) {
+      throw new Error('no es un respaldo de esta página');
+    }
+    // localStorage sólo guarda texto: cualquier otra cosa en el archivo es un respaldo roto.
+    entrante = Object.fromEntries(Object.entries(claves).filter(([, v]) => typeof v === 'string'));
+    if (!Object.keys(entrante).length) throw new Error('el respaldo está vacío');
+    listar($('entrante'), entrante, clave => !DE_MAQUINA.has(clave));
+    $('entrante').hidden = false;
+    $('restaurar').disabled = false;
+    avisar(`Respaldo del ${String(respaldo.fecha).slice(0, 10)} · ${respaldo.plataforma ?? 'origen desconocido'}.`);
+  } catch (err) {
+    entrante = {};
+    avisar(`No se pudo leer el archivo: ${err.message}`, true);
+  }
+};
+
+$('restaurar').onclick = () => {
+  const claves = marcadas($('entrante'));
+  if (!claves.length) return avisar('No hay ninguna clave marcada.', true);
+  try {
+    for (const clave of claves) localStorage.setItem(clave, entrante[clave]);
+  } catch (err) {
+    return avisar(`Chrome rechazó la escritura: ${err.message}`, true);
+  }
+  refrescar();
+  const cuantas = claves.length === 1 ? 'Restaurada 1 clave' : `Restauradas ${claves.length} claves`;
+  avisar(`${cuantas}. Recargá la salida y el editor para que las tomen.`);
+};
+
+refrescar();
+</script>
+</body>
+</html>

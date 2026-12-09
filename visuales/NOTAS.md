@@ -2598,3 +2598,120 @@ Qué se hizo:
   contra lo que reemplaza, en la misma corrida y a la misma escala, antes de darlo por bueno. En
   la vuelta anterior miré mis presets solos y me parecieron correctos; al lado del original eran
   claramente peores.
+
+## El show en una MacBook Pro M4 Pro: medir, perfiles de máquina y portabilidad (2026-12-09)
+
+Manuel, textual: *"HACE UN ANALISIS DEL PROYECTO Y SI PODES MEJORAR LA PERFORMANCE PARA Q FUNCIONE
+FULL EN MI MAC PRO M4PRO QUE V A IR A UNA SALIDA AL PROYECTOR Y ADEMAS CORRER EL ABLETON LIVE CON LA
+MUSICA, OSEA VOY A CORRER TODO AHI. LO MAS PESADO Q HAY Q YO SEPA SON LAS PARTICULAS PERO SEGURO
+PODES OPTIMIZARLAS EN CANTIDAD O ALGUNA COSA COMO PASARLO A WEBGPU O ALGO ASI. ANALIZA EN PROFUNDIAD
+Y ARMA UN PLAN PARA HACER ESTO Q TE PIDO SIN ROMPER NADA. UNA VE Q TERMINES SUBILO A GITHUB Y YO LA
+CARPETA DE MEDIA DE 50GB LA VOY A PONER EN UN DISCO EXTERNO PARA DESPUES MOVERLA A LA MAC"*
+
+Cómo se leyó el pedido: "sin romper nada" quiere decir que **en la RTX 3090 el show tiene que ser
+el mismo**. Por eso todo lo que se agregó viene apagado de fábrica, y lo que cambia la imagen
+quedó como palanca para elegir mirando el proyector, no como default. No hay una Mac acá: lo que
+sólo se puede hacer con la máquina adelante quedó como fases en
+[PLAN-MAC-M4PRO.md](../../PLAN-MAC-M4PRO.md).
+
+Qué dio el análisis:
+
+- **Las partículas ya son WebGPU**, y Parte 2 también. Lo único en WebGL2 es Fluids, y pasarlo a
+  WebGPU es reescribir el motor de luz que se validó idéntico al original: no entra en "sin
+  romper nada" y no se hizo.
+- **Las partículas no son lo más caro.** Sin tope de fps, en la 3090: las escenas sin palitos
+  cuestan 1,2 a 1,9 ms por frame, las de palitos 3,0 a 4,0 (la peor es la 19), la 25 de Fluids
+  4,0 con picos de 9 (p95 9,1 a 9,4) y la 26 4,6 a 4,7. Fluids pesa tanto como los palitos.
+- **Fluids tiene además un costo de CPU.** El solver (WASM, en un Worker) da 56 pasos por segundo
+  al principio de la 25 y 22 al final, con 19 400 partículas; 31 en la 26. Es lo único del show
+  que compite directo con Ableton, y ninguna palanca de GPU lo mueve.
+- **Proyección para la M4 Pro**, con un factor de 2,5 a 4 sacado de benchmarks públicos sin
+  verificar: Parte 1 en 10 a 16 ms y Fluids en 10 a 19, contra 16,6 de presupuesto. Justo. Hay
+  que medir allá.
+- **60 fps no es estética.** El paso de la simulación es `min(dt, 1/60)`: por debajo de 60 el
+  fluido corre en cámara lenta.
+
+Qué se cambió:
+
+- **`master.perfil`** (`completo` / `mac` / `macLiviano`), en `Compositor.js`, con la tabla en
+  `src/config/perfiles.js`. `completo` no lista nada. `mac` prende `particles.sleepHidden`, apaga
+  `render.msaa` y baja `fluids.supersample` a 1,5. `macLiviano` suma `master.quality: medium` y
+  `fluids.quality: balanced`. Se aplica sólo cuando cambia (no en cada arranque), pisa lo que se
+  hubiera tocado a mano en esos params y deja guardado el resultado; al volver a `completo` los
+  params del perfil anterior vuelven a fábrica.
+- **`particles.sleepHidden`**: `MlsMpmSimulator.update` no corre los kernels mientras
+  `particles.opacity × layer3d.opacity` es cero. El umbral es el mismo de `StickRenderer`
+  (`object.visible`) y los dos lugares lo dicen: van juntos.
+- **`fluids.quality`** (`high` 1024², `balanced` 512², `safe` 256²): resolución del campo de luz
+  en vivo. `FluidRuntime.setQuality` es nuevo; `FluidRadianceRenderer.setDprCap` separa el tope
+  de supersampling de la calidad, porque en el motor original bajar a `balanced` recortaba
+  también el supersampling a 1,25 y volvía el rayado.
+- **`tools/bench-show.mjs`**: mide los tres motores (intervalo real entre frames, tiempo de GPU,
+  solver de Fluids), con variantes, capturas, modo `--libre` y `--comparar` contra otra máquina.
+  La base de la 3090 quedó en `docs/perf/`, con la lectura en `docs/perf/PALANCAS.md`.
+- **Portabilidad a macOS**: `tools/lib/chrome.mjs` (todas las herramientas buscaban Chrome en la
+  ruta de Windows; ahora lo encuentran en los tres sistemas o toman `CHROME_PATH`),
+  `tools/launch-show.command` y `ABRIR VISUALES.command`, `config/parte2-media.mac.example.json`
+  y un `.gitattributes` para que los scripts de shell no lleguen con fin de línea de Windows.
+- **`public/respaldo.html`**: baja a un JSON y restaura lo que guarda Chrome (`vis.settings`,
+  `vis.mappings`, `vis.radiance.show.v1`, `parte2.session.v1`, …). Las claves que dependen de la
+  máquina (puertos MIDI, calidad) vienen destildadas al restaurar.
+- Referencia MIDI/OSC regenerada: los tres params nuevos, y de paso entraron los nombres y
+  params de Parte 2 de la vuelta del 9/9, que había quedado sin regenerar.
+
+Qué se probó y se descartó:
+
+- **Medir con el tope de 60 fps para comparar palancas.** Fue la primera corrida y no sirvió: la
+  placa descansa entre frames, baja de frecuencia, y una pantalla vacía "costaba" 5 ms igual que
+  131 000 palitos; sacar el AO parecía no devolver nada. Todo el A/B se rehízo con `--libre`
+  (Chrome sin vsync), donde el intervalo entre frames es el costo. Con tope sólo vale preguntar
+  si llega a 60.
+- **AO a 8 muestras, AO a un cuarto de resolución, sin bloom**: dentro del ruido en la 3090. No
+  entraron a ningún perfil. En la Mac pueden pesar distinto y quedan para probar allá.
+- **Sin AO**: −3 a −11 %, y la masa queda plana. No entró.
+- **Buffer de Parte 1 al 71 %** (`escala07`): −7 a −11 %. Existe sólo en el banco; hacerlo param
+  del show quedó para la fase 5 del plan, si hace falta.
+- **Mitad de palitos de fábrica**: −28 a −40 %, pero las masas se ven ralas, con huecos. No se
+  tocó el default; quedó sólo en `macLiviano`.
+- **Campo de luz a 512² de fábrica**: −60 % en Fluids, pero aparece un damero fino en los
+  degradados y la luz queda más blanda. Sólo en `macLiviano`.
+- **Supersampling 1 en Fluids**: vuelve el rayado que motivó el 2×. Quedó 1,5 en `mac`, que no
+  se distingue a 1:1 y baja los picos de la 25 de 9,1 a 4,9 ms.
+- **Campo a 256² (`safe`)**: medido (0,4 a 0,7 ms) pero no juzgado a ojo.
+
+Bugs que aparecieron:
+
+- **Apagar el MSAA dejaba la capa 3D en negro.** Preexistente: el toggle `render.msaa` del editor
+  nunca había funcionado. En three 0.176 el tipo de la textura de profundidad en WGSL depende de
+  la cantidad de muestras al armar el shader, y al cambiar las muestras del target los shaders del
+  AO seguían armados para multisample. `Compositor.update` ahora cambia las muestras del pase y
+  del target y marca `post.needsUpdate`. Verificado con capturas con MSAA prendido y apagado.
+- **`smoke-settings.mjs` fallaba con «vis is not defined».** Era la herramienta, no el show:
+  después de `Page.reload` el documento viejo seguía contestando un instante, la espera lo daba
+  por cargado y los chequeos corrían contra una página a medio arrancar. Ahora marca el documento
+  viejo antes de recargar.
+- **Los tests de `FluidRuntime` del paquete Radiance.** El mock del renderer no tenía
+  `setDprCap` (lo rompí yo al agregarlo: 10 tests) y, tapada por eso, había una expectativa
+  vieja: desde las losetas de la 26 el runtime manda `hw`/`hh` al solver y la prueba de la pista
+  completa no los esperaba. Arreglados los dos y agregada una prueba del cambio de calidad en
+  vivo.
+
+Verificación en la PC: `walk-scenes` limpio en las 29 escenas y los cues 60 a 83;
+`smoke-settings` y `smoke-persist` bien; paquete Radiance 204 tests y TypeScript bien;
+`test:midi` 61, `test:rays` 6 y `test:parte2` 145 bien; `npm run build` bien; el perfil se aplica,
+persiste y vuelve a fábrica; `respaldo.html` probada en un Chrome real. Fallas **preexistentes**
+que siguen: `smoke-io` (4, espera escenas `testA`/`testB`) y `smoke-learn` (1, «acción + nota →
+modo trigger»).
+
+Lo que no se pudo probar: **nada corrió en una Mac**. El lanzador (detección de la segunda
+pantalla, kiosk, permiso de MIDI), el IAC Driver, los puertos OSC y los tiempos reales son las
+fases 1 y 2 del plan. Lo que se dice de macOS sale de documentación.
+
+Pendiente de Manuel:
+
+- Copiar los medios al disco externo (`node tools/backup-parte2-media.mjs X:/PARTE2-MEDIA` y
+  después `--verify`), bajar el respaldo de Chrome desde `/respaldo.html` en la PC y llevar el set
+  de Ableton.
+- En la Mac: fases 1 a 4 del plan (instalar, medir con el proyector y Ableton abiertos, elegir
+  perfil mirando la pared, ensayo completo).
+- Confirmar resolución y frecuencia del proyector: el show necesita 60 Hz.

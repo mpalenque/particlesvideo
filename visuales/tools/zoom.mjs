@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const OUT = process.argv[2] ?? 'zoom.png';
 const X = Number(process.argv[3] ?? 0);
@@ -15,7 +16,7 @@ const H = Number(process.argv[6] ?? 300);
 const EXPR = process.argv[7] ?? '';
 const SCALE = Number(process.argv[8] ?? 1);
 const BASE = 'http://localhost:5173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const chrome = spawn(CHROME, [

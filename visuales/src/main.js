@@ -14,6 +14,7 @@ import { OscClient } from './io/OscClient.js';
 import { Mapper } from './io/Mapper.js';
 import { Bridge } from './io/Bridge.js';
 import { STAGE } from './config/stage.js';
+import { PERFILES } from './config/perfiles.js';
 import { SCENES } from './scenes/index.js';
 import { BASE } from './scenes/base.js';
 import { RadianceController } from './radiance/RadianceController.js';
@@ -116,6 +117,7 @@ async function boot() {
   }).init();
 
   applyQualityPresets(params);
+  applyPerfiles(params, settings);
 
   scenes.goto(SCENES[0].id, { transition: 0 });
   engine.start();
@@ -149,6 +151,34 @@ function applyQualityPresets(params) {
   const saved = localStorage.getItem('vis.quality');
   if (saved && QUALITY[saved]) params.set('master.quality', saved);
   apply(params.get('master.quality'));
+}
+
+// Perfiles de máquina (`config/perfiles.js`). Se aplican SÓLO cuando alguien cambia
+// `master.perfil`, nunca al arrancar: al arrancar, Settings ya restauró cada ajuste por su
+// cuenta (incluido lo que se haya retocado a mano después de elegir el perfil), y volver a
+// aplicar la tabla le pasaría por encima a esos retoques. Por eso esto se registra después de
+// `settings.load()`.
+//
+// Cada valor se guarda con `settings.record`, igual que si se hubiera movido en el editor: es
+// lo que hace que el perfil sobreviva la recarga y los cambios de escena.
+function applyPerfiles(params, settings) {
+  const tocados = new Set(Object.values(PERFILES).flatMap(Object.keys));
+  params.onChange('master.perfil', (nombre) => {
+    const perfil = PERFILES[nombre];
+    if (!perfil) return;
+    for (const id of tocados) {
+      if (!params.has(id)) { console.error(`[vis] el perfil ${nombre} lista un param que no existe: ${id}`); continue; }
+      // Lo que este perfil no lista vuelve al valor de fábrica: así pasar de `macLiviano` a
+      // `mac` (o a `completo`) no deja colgado nada del perfil anterior.
+      const value = id in perfil ? perfil[id] : settings.fabrica.get(id);
+      params.set(id, value, { immediate: true });
+      settings.record(id, value);
+    }
+    // El propio selector también: si el cambio vino del editor el Bridge ya lo grabó, pero por
+    // OSC, MIDI o consola no pasa por ahí y al recargar el panel mostraría otro perfil.
+    settings.record('master.perfil', nombre);
+    console.info(`[vis] perfil de máquina: ${nombre}`);
+  });
 }
 
 boot().catch(showFatalError);

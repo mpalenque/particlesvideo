@@ -71,6 +71,14 @@ Output posee la única versión activa del documento y su revisión. El editor e
 
 Parte 1 usa Three **0.176.0**. Radiance mantiene su paquete y dependencias por separado en `vendor/radiance`; `npm ci` instala ambos lockfiles mediante `postinstall`. Los recursos se resuelven bajo el base de la aplicación más `radiance/`, por lo que el build no depende del servidor original ni de la carpeta `heidi`.
 
+## Perfiles de máquina y medición
+
+`master.perfil` (definido en `src/render/Compositor.js`, tabla en `src/config/perfiles.js`) es un conjunto de valores sobre params que ya existen: no agrega un camino de render. `main.js` lo aplica **sólo cuando cambia**, pisando los params que el perfil lista y devolviendo a fábrica los del perfil anterior; el resultado se guarda con `Settings` como cualquier ajuste del editor. Por eso un perfil sólo puede listar params con `sceneReset: false` que ninguna escena use, y nunca `particles.count` ni `master.bloomEnabled`, que `master.quality` pisa en cada arranque.
+
+Las palancas que usa cruzan los dos motores de imagen: `particles.sleepHidden` (el simulador MLS-MPM no corre con los palitos ocultos), `render.msaa` (al cambiarlo el `Compositor` rearma el grafo de post, porque en Three 0.176 el tipo de la textura de profundidad depende de la cantidad de muestras), `master.quality`, `fluids.supersample` y `fluids.quality` (`RadianceController` → `FluidRuntime.setQuality`, resolución del campo de luz en vivo). Parte 2 no tiene palancas propias.
+
+`tools/bench-show.mjs` mide los tres motores desde afuera, por CDP, sin código de medición dentro del show. Con el tope de 60 fps responde si la máquina llega; para comparar variantes se usa `--libre`. Lectura y base de la RTX 3090: [perf/PALANCAS.md](perf/PALANCAS.md).
+
 ## Documentación histórica que acompaña al código
 
 El [índice original](origen-radiance/INDICE.md) conserva el plan del show y sus explicaciones sin modificar sus bytes. Describen el proyecto original, que reproducía el audio en su propia página; su `AudioTransport` es la base del que hoy usa la salida. Los planes históricos de integración conservan la antigua asignación de escenas y la regla de audio siempre externo, ambas reemplazadas por [el contexto vigente](CONTEXTO-ACTUAL.md).

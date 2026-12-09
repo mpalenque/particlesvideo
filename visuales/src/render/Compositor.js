@@ -3,6 +3,7 @@ import { pass, mrt, output, float, vec3, vec4, uniform, Fn, If, mix, transformed
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
 import { denoise } from 'three/examples/jsm/tsl/display/DenoiseNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import { PERFILES } from '../config/perfiles.js';
 
 // Un solo grafo de PostProcessing: pase 3D (+bloom por MRT) y pase 2D compuesto encima con alpha.
 export class Compositor {
@@ -11,6 +12,9 @@ export class Compositor {
     params.define({ id: 'master.blackout', type: 'bool', default: false, label: 'Blackout', group: 'master', sceneReset: false });
     params.define({ id: 'master.bloomEnabled', type: 'bool', default: true, label: 'Bloom on', group: 'master', sceneReset: false });
     params.define({ id: 'master.quality', type: 'enum', options: ['ultra', 'high', 'medium', 'low'], default: 'high', label: 'Calidad', group: 'master', sceneReset: false });
+    // Perfil de máquina: un juego de ajustes de calidad que se aplica de una vez. La tabla y
+    // sus reglas están en `config/perfiles.js`; quién lo aplica, en `main.js`.
+    params.define({ id: 'master.perfil', type: 'enum', options: Object.keys(PERFILES), default: 'completo', label: 'Perfil de máquina', group: 'master', sceneReset: false });
     params.define({ id: 'bloom.strength', type: 'float', min: 0, max: 2, default: 0.9, label: 'Bloom fuerza', group: 'bloom', sceneReset: false });
     params.define({ id: 'bloom.radius', type: 'float', min: 0, max: 1, default: 0.8, label: 'Bloom radio', group: 'bloom', sceneReset: false });
     params.define({ id: 'bloom.threshold', type: 'float', min: 0, max: 1, default: 0, label: 'Bloom umbral', group: 'bloom', sceneReset: false });
@@ -134,9 +138,19 @@ export class Compositor {
     this.aoPass.resolutionScale = this.params.get('ao.resolutionScale');
     this.aoDenoise.radius.value = this.params.get('ao.denoise');
     this.uDenoiseOn.value = this.params.get('ao.denoise') > 0 ? 1 : 0;
-    // El backend recrea el render target solo cuando el valor cambia (lo compara él mismo),
-    // así que reasignar cada frame no tiene costo cuando no cambió.
-    this.scene3DPass.renderTarget.samples = this.params.get('render.msaa') ? 4 : 0;
+    // El backend recrea el render target solo cuando el valor cambia. Pero con eso no alcanza:
+    // sin MSAA la textura de profundidad deja de ser multisample, y eso cambia el TIPO con que
+    // la declaran los shaders que la leen (AO, suavizado y la composición final). Hasta el
+    // 2026-12-09 sólo se cambiaba `samples`: los shaders seguían pidiendo la profundidad
+    // multisample, WebGPU invalidaba el dibujo final y la capa 3D quedaba NEGRA, sin un solo
+    // error en consola. Por eso al cambiar se rearma el grafo (`post.needsUpdate`), y
+    // `options.samples` va junto porque es de donde PassNode vuelve a leer el valor al rearmarse.
+    const samples = this.params.get('render.msaa') ? 4 : 0;
+    if (this.scene3DPass.renderTarget.samples !== samples) {
+      this.scene3DPass.options.samples = samples;
+      this.scene3DPass.renderTarget.samples = samples;
+      this.post.needsUpdate = true;
+    }
   }
 
   async render() {

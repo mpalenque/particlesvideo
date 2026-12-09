@@ -661,6 +661,7 @@ export class ParticleRenderer {
   private motionEpoch = 0;
   private readonly materialColourHexes = MATERIAL_COLOURS.map((colour) => colour.getHex());
   private quality: FluidRendererQuality = 'high';
+  private dprCapOverride: number | null = null;
   private motionSensitivity = 1;
   /**
    * 1 = velocidad cuadro a cuadro (el comportamiento histórico). Menor que 1,
@@ -788,7 +789,7 @@ export class ParticleRenderer {
     // for whatever makes the drawing buffer match the device pixels they are
     // actually displayed at, plus supersampling on top, so the headroom here
     // has to cover a HiDPI or zoomed viewport rather than just 2x.
-    const dprCap = this.quality === 'high' ? 3 : this.quality === 'balanced' ? 1.25 : 1;
+    const dprCap = this.dprCapOverride ?? (this.quality === 'high' ? 3 : this.quality === 'balanced' ? 1.25 : 1);
     this.pixelRatio = Math.min(dprCap, this.requestedDpr);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
@@ -813,6 +814,17 @@ export class ParticleRenderer {
       uniforms.uResolution.value.set(this.width, this.height);
       uniforms.uWorldSize.value.set(this.worldWidth, this.worldHeight);
     }
+  }
+
+  /**
+   * Decouples the DPR cap from the quality tier. The show integration pins it
+   * so that lowering the field resolution (`balanced`, `safe`) does not also
+   * drop the supersampling that hides the reconstruction lattice: they are
+   * two separate costs and the show wants to trade them independently. `null`
+   * restores the per-quality cap used by the dedicated pages.
+   */
+  setDprCap(cap: number | null): void {
+    this.dprCapOverride = cap;
   }
 
   setQuality(quality: FluidRendererQuality): void {

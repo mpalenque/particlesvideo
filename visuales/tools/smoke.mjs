@@ -5,13 +5,14 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const URL_ = process.argv[2] ?? 'http://localhost:5173/';
 const OUT = process.argv[3] ?? 'shot.png';
 const SECONDS = Number(process.argv[4] ?? 8);
 const EXPR = process.argv[5] ?? 'null';
 
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const profile = mkdtempSync(join(tmpdir(), 'vis-smoke-'));
 
 const chrome = spawn(CHROME, [

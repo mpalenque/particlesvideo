@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
 import osc from 'osc';
+import { chromePath } from './lib/chrome.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:5173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const profile = mkdtempSync(join(tmpdir(), 'vis-io-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

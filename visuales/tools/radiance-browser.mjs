@@ -6,6 +6,7 @@ import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, preview } from 'vite';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -26,7 +27,7 @@ export async function browser({ directory = root, production = false, port = 519
   const server = production ? await preview(options) : await createServer(options);
   if (!production) await server.listen();
   const profile = mkdtempSync(join(tmpdir(), profilePrefix));
-  const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
+  const chrome = spawn(chromePath(), [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--enable-unsafe-webgpu', '--no-first-run', '--no-default-browser-check',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',

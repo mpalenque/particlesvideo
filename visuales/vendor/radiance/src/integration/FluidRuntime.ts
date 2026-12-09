@@ -302,7 +302,7 @@ export class FluidRuntime {
   private lampEvent: ShowEvent | null = null;
   /** Material reservado para el glow azul (el segundo con más partículas), o -1. */
   private glowMaterial = -1;
-  private readonly quality: FluidRendererQuality;
+  private quality: FluidRendererQuality;
 
   /**
    * `supersample` es la escala del buffer de dibujo sobre el cuadro lógico. La
@@ -328,6 +328,11 @@ export class FluidRuntime {
     host.append(canvas);
     try {
       this.renderer = new ParticleRenderer(canvas);
+      // En el show el supersampling lo manda `supersample` y nada más: sin esto,
+      // bajar la calidad del campo a `balanced` lo recortaba a 1,25 de paso y
+      // volvía el rayado. Con `high` no cambia nada (su tope propio es 3 y acá
+      // el pedido ya llega limitado a 2).
+      this.renderer.setDprCap(2);
       this.renderer.setQuality(this.quality);
       this.renderer.resize(this.width, this.height, this.dpr);
       this.geometry = new TresMasasGeometry();
@@ -1377,6 +1382,19 @@ export class FluidRuntime {
       this.clearInput();
       this.solver?.cancelQueuedStep();
     }
+  }
+
+  /**
+   * Resolución del campo de radiancia en vivo: `high` 1024², `balanced` 512²,
+   * `safe` 256². Es el costo grande de Fluids (el campo se recalcula entero en
+   * cada cuadro y no depende del supersampling). Al cambiarla el campo se
+   * reasigna y tarda unos cuadros en volver a llenarse.
+   */
+  setQuality(quality: FluidRendererQuality): void {
+    if (quality === this.quality) return;
+    this.quality = quality;
+    this.renderer?.setQuality(quality);
+    if (this.mode === 'standby' && this.standbyPrepared) this.prepareStandbyVisual();
   }
 
   resize(width = FLUID_WIDTH, height = FLUID_HEIGHT, dpr = 1): void {

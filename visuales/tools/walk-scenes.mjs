@@ -5,11 +5,12 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const OUT = process.argv[2] ?? '';
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const SEGUNDOS_POR_ESCENA = Number(process.argv[4] ?? 4);
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (OUT) mkdirSync(OUT, { recursive: true });
 

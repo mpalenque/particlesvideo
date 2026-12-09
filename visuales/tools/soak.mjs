@@ -6,11 +6,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const MINUTOS = Number(process.argv[2] ?? 10);
 const ESCENA = process.argv[3] ?? '22';
 const BASE = process.argv[4] ?? 'http://localhost:5173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const chrome = spawn(CHROME, [

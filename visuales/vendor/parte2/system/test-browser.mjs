@@ -8,7 +8,9 @@ import { existsSync } from 'node:fs';
  * Playwright's bundled Chromium. MILKY_BROWSER_ARGS ("a|b|c") adds launch flags.
  * Nothing here is a runtime dependency of the application. */
 const DEVELOPMENT_PLAYWRIGHT = 'C:/Users/mpale/OneDrive/Desktop/heidi/visuales-piano-en-vivo/node_modules/playwright-core/index.mjs';
-const DEFAULT_CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const DEFAULT_CHROME = process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 export async function loadChromium() {
   const explicit = process.env.MILKY_PLAYWRIGHT;

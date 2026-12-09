@@ -20,6 +20,7 @@ vi.mock('../scenes/fluid/FluidRadianceRenderer', () => ({
   default: class {
     stats = { resolution: 1024, targetMemoryBytes: 0, drawCalls: 4 };
     render = vi.fn(); setOverlay = vi.fn(); resetRadiance = vi.fn(); setQuality = vi.fn();
+    setDprCap = vi.fn();
     resize = vi.fn(); finishWarmup = vi.fn(); dispose = vi.fn();
     constructor() { shared.renderer = this; }
   },
@@ -179,6 +180,9 @@ describe('FluidRuntime control ownership', () => {
           x: interaction.x * 2688, y: interaction.y * 1008,
           vx: interaction.vx * 1008, vy: interaction.vy * 1008,
           radius: interaction.radius * 1008,
+          // Rectangular colliders (scene 26 tiles) travel as half extents in
+          // pixels; the authored track has none, so both stay at zero.
+          hw: (interaction.hw ?? 0) * 1008, hh: (interaction.hh ?? 0) * 1008,
         })),
       );
       expect(runtime.telemetry().activeEvents).toBe(expected.status.activeEvents);
@@ -239,5 +243,20 @@ describe('FluidRuntime control ownership', () => {
     runtime.frame({ now: 3, dt: 1 / 60, time: 2, frozen: true });
     expect(shared.solver.step).toHaveBeenCalledTimes(1);
     expect(shared.renderer.render).toHaveBeenCalledTimes(rendered);
+  });
+
+  it('changes the radiance field quality live while keeping the supersampling cap pinned', () => {
+    // The show trades field resolution and supersampling independently: the
+    // cap is pinned once at init, so a lower quality must not bring it back.
+    expect(shared.renderer.setDprCap).toHaveBeenCalledWith(2);
+    expect(shared.renderer.setQuality).toHaveBeenLastCalledWith('high');
+    const pinned = shared.renderer.setDprCap.mock.calls.length;
+    const forwarded = shared.renderer.setQuality.mock.calls.length;
+    runtime.setQuality('high');
+    expect(shared.renderer.setQuality).toHaveBeenCalledTimes(forwarded);
+    runtime.setQuality('balanced');
+    expect(shared.renderer.setQuality).toHaveBeenLastCalledWith('balanced');
+    expect(shared.renderer.setQuality).toHaveBeenCalledTimes(forwarded + 1);
+    expect(shared.renderer.setDprCap).toHaveBeenCalledTimes(pinned);
   });
 });

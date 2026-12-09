@@ -12,10 +12,11 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const PORT = process.argv[3] ?? 9342;
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'vis-set-'))}`, '--enable-unsafe-webgpu',
@@ -40,7 +41,11 @@ ws.on('message', (raw) => {
 });
 const send = (m, p = {}) => new Promise((res) => { const i = ++id; pending.set(i, (x) => res(x.result ?? x.error)); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r?.exceptionDetails) console.log('ERR', r.exceptionDetails.exception?.description); return r?.result?.value; };
-const esperarVis = async () => { for (let i = 0; i < 60; i++) { if (await ev('!!window.vis')) return true; await sleep(500); } return false; };
+const esperarVis = async () => { for (let i = 0; i < 60; i++) { if (await ev('!!window.vis && !window.__viejo')) return true; await sleep(500); } return false; };
+// Tras `Page.reload` el documento VIEJO sigue contestando un instante: sin la marca, `esperarVis`
+// veía el `vis` de antes, daba la página por cargada y los chequeos corrían contra un documento
+// a medio arrancar («vis is not defined»).
+const recargar = async () => { await ev('window.__viejo = true'); await send('Page.reload'); await esperarVis(); };
 
 await send('Runtime.enable');
 await send('Page.enable');
@@ -57,7 +62,7 @@ await ev(`localStorage.setItem('vis.settings', JSON.stringify({
   'light.key': 5.0, 'bloom.strength': 1.4, 'param.que.ya.no.existe': 7
 }))`);
 info.length = 0;
-await send('Page.reload'); await esperarVis(); await sleep(500);
+await recargar(); await sleep(500);
 chequear('v1 obsoleto ao.distance vuelve al default', await ev("vis.params.get('ao.distance')"), 0.10);
 chequear('v1 obsoleto particles.emissive vuelve al default', await ev("vis.params.get('particles.emissive')"), 0.08);
 chequear('v1 obsoleto particles.wrapTop vuelve al default', await ev("vis.params.get('particles.wrapTop')"), 0.5);
@@ -75,7 +80,7 @@ await ev(`localStorage.setItem('vis.settings', JSON.stringify({ __formato: 2, ov
   'bloom.strength': { v: 1.4, d: 0.9 }
 }}))`);
 info.length = 0;
-await send('Page.reload'); await esperarVis(); await sleep(500);
+await recargar(); await sleep(500);
 chequear('v2 con default cambiado se descarta', await ev("vis.params.get('ao.distance')"), 0.10);
 chequear('v2 con default vigente se aplica', await ev("vis.params.get('bloom.strength')"), 1.4);
 console.log('consola v2:', info.join(' | '));
@@ -84,7 +89,7 @@ console.log('consola v2:', info.join(' | '));
 await ev("vis.settings.record('ao.distance', 0.2)");
 await sleep(600);
 chequear('record guarda con su valor de fábrica', await ev("JSON.parse(localStorage.getItem('vis.settings')).overrides['ao.distance'].d"), 0.10);
-await send('Page.reload'); await esperarVis(); await sleep(500);
+await recargar(); await sleep(500);
 chequear('lo recién guardado sobrevive a la recarga', await ev("vis.params.get('ao.distance')"), 0.2);
 
 // --- 4. lo que manda la escena NUNCA se guarda ni pisa el default de las demas escenas.
@@ -92,7 +97,7 @@ chequear('lo recién guardado sobrevive a la recarga', await ev("vis.params.get(
 // escena 7 (que solo tiene que mostrar el piso) se quedaba con particulas, bloque y atractor
 // colgados para siempre, incluso tras recargar.
 await ev("vis.settings.clear()");
-await send('Page.reload'); await esperarVis(); await sleep(800);
+await recargar(); await sleep(800);
 const enLa7 = async () => {
   await ev("vis.scenes.goto('7',{transition:0})"); await sleep(700);
   return ev(`[vis.params.get('particles.opacity'), vis.params.get('redBlock.attract'),
@@ -108,7 +113,7 @@ await ev(`(() => {
 })()`);
 await sleep(1200);
 chequear('escena 7 sigue limpia tras tocar la 14', await enLa7(), '0,0,0,0');
-await send('Page.reload'); await esperarVis(); await sleep(800);
+await recargar(); await sleep(800);
 chequear('escena 7 sigue limpia tras recargar', await enLa7(), '0,0,0,0');
 chequear('no se guardo nada de la escena', await ev("Object.keys(JSON.parse(localStorage.getItem('vis.settings') ?? '{}').overrides ?? {}).length"), 0);
 

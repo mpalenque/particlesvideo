@@ -7,6 +7,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import WebSocket from 'ws';
+import { chromePath } from './lib/chrome.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? join(root, 'performance-check'));
@@ -18,7 +19,7 @@ const server = await createServer({ root, configFile: false, cacheDir: 'node_mod
   server: { host: '127.0.0.1', port: 5187, hmr: false } });
 await server.listen();
 const profile = mkdtempSync(join(tmpdir(), 'vis-performance-'));
-const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
+const chrome = spawn(chromePath(), [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--enable-unsafe-webgpu', '--no-first-run', '--no-default-browser-check',
   '--window-size=2688,1008', 'about:blank',

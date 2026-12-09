@@ -1,0 +1,4 @@
+# Los lanzadores de macOS son scripts de bash: con CRLF el `#!/bin/bash` falla ("bad interpreter").
+# Este repo se edita en Windows, así que el fin de línea se fija acá y no en la config de cada máquina.
+*.command text eol=lf
+*.sh text eol=lf

@@ -1,6 +1,6 @@
 # Referencia MIDI / OSC — Visuales LED
 
-Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
+Generado 9/12/2026, 05:51:23 desde el registro de parámetros.
 
 ## Escenas
 
@@ -56,6 +56,9 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | parte2:78 | Parte 2 · 78 |  |
 | parte2:79 | Parte 2 · 79 |  |
 | parte2:80 | Parte 2 · 80 |  |
+| parte2:81 | Parte 2 · 81 · BOSQUE |  |
+| parte2:82 | Parte 2 · 82 · INCENDIO |  |
+| parte2:83 | Parte 2 · 83 · QUILOMBO |  |
 
 ## Parámetros y acciones
 
@@ -67,6 +70,7 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | `master.blackout` | Blackout | bool | false \| true | `/p/master/blackout` | `/pn/master/blackout` |  |
 | `master.bloomEnabled` | Bloom on | bool | false \| true | `/p/master/bloomEnabled` | `/pn/master/bloomEnabled` |  |
 | `master.quality` | Calidad | enum | ultra \| high \| medium \| low | `/p/master/quality` | `/pn/master/quality` |  |
+| `master.perfil` | Perfil de máquina | enum | completo \| mac \| macLiviano | `/p/master/perfil` | `/pn/master/perfil` |  |
 
 ### bloom
 
@@ -99,7 +103,7 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 
 | id | etiqueta | tipo | rango | OSC | OSC 0..1 | fuente MIDI/OSC |
 |---|---|---|---|---|---|---|
-| `scene.current` | Escena actual | enum | 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12 \| 13 \| 14 \| 15 \| 16 \| 17 \| 18 \| 19 \| 20 \| 21 \| 22 \| 23 \| 24 \| 25 \| 26 \| 27 \| 28 \| 29 \| parte2:60 \| parte2:61 \| parte2:62 \| parte2:63 \| parte2:64 \| parte2:65 \| parte2:66 \| parte2:67 \| parte2:68 \| parte2:69 \| parte2:70 \| parte2:71 \| parte2:72 \| parte2:73 \| parte2:74 \| parte2:75 \| parte2:76 \| parte2:77 \| parte2:78 \| parte2:79 \| parte2:80 | `/p/scene/current` | `/pn/scene/current` |  |
+| `scene.current` | Escena actual | enum | 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12 \| 13 \| 14 \| 15 \| 16 \| 17 \| 18 \| 19 \| 20 \| 21 \| 22 \| 23 \| 24 \| 25 \| 26 \| 27 \| 28 \| 29 \| parte2:60 \| parte2:61 \| parte2:62 \| parte2:63 \| parte2:64 \| parte2:65 \| parte2:66 \| parte2:67 \| parte2:68 \| parte2:69 \| parte2:70 \| parte2:71 \| parte2:72 \| parte2:73 \| parte2:74 \| parte2:75 \| parte2:76 \| parte2:77 \| parte2:78 \| parte2:79 \| parte2:80 \| parte2:81 \| parte2:82 \| parte2:83 | `/p/scene/current` | `/pn/scene/current` |  |
 | `scene.goto` | Ir a escena | acción | id de escena | `/a/scene/goto` |  | Nota 1 ch10, Nota 2 ch10, Nota 3 ch10, Nota 4 ch10, Nota 5 ch10, Nota 6 ch10, Nota 7 ch10, Nota 8 ch10, Nota 9 ch10, Nota 10 ch10, Nota 11 ch10, Nota 12 ch10, Nota 13 ch10, Nota 14 ch10, Nota 15 ch10, Nota 16 ch10, Nota 17 ch10, Nota 18 ch10, Nota 19 ch10, Nota 20 ch10, Nota 21 ch10, Nota 22 ch10, Nota 23 ch10, Nota 24 ch10, Nota 25 ch10, Nota 26 ch10, Nota 27 ch10, Nota 28 ch10, Nota 29 ch10 |
 | `scene.next` | Escena siguiente | acción |  | `/a/scene/next` |  |  |
 | `scene.prev` | Escena anterior | acción |  | `/a/scene/prev` |  |  |
@@ -406,6 +410,7 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | `particles.opacity` | Partículas | float | 0 .. 1 | `/p/particles/opacity` | `/pn/particles/opacity` |  |
 | `particles.count` | Cantidad | int | 4096 .. 524288 | `/p/particles/count` | `/pn/particles/count` |  |
 | `particles.fraction` | Fracción de palitos | float | 0.02 .. 1 | `/p/particles/fraction` | `/pn/particles/fraction` |  |
+| `particles.sleepHidden` | Dormir el fluido si no se ve | bool | false \| true | `/p/particles/sleepHidden` | `/pn/particles/sleepHidden` |  |
 | `particles.baseColor` | Color base | color | hex #RRGGBB | `/p/particles/baseColor` | `/pn/particles/baseColor` |  |
 | `particles.altColor` | Color alterno | color | hex #RRGGBB | `/p/particles/altColor` | `/pn/particles/altColor` |  |
 | `particles.blackChance` | Probabilidad mitad negra | float | 0 .. 1 | `/p/particles/blackChance` | `/pn/particles/blackChance` |  |
@@ -506,6 +511,7 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | `fluids.volume` | Volumen del track | float | 0 .. 1 | `/p/fluids/volume` | `/pn/fluids/volume` |  |
 | `fluids.gain` | Ganancia de luz · Fluids | float | 0.4 .. 2.5 | `/p/fluids/gain` | `/pn/fluids/gain` |  |
 | `fluids.supersample` | Supersampling (2 = sin rayado) | float | 1 .. 2 | `/p/fluids/supersample` | `/pn/fluids/supersample` |  |
+| `fluids.quality` | Campo de luz (high 1024 · balanced 512 · safe 256) | enum | high \| balanced \| safe | `/p/fluids/quality` | `/pn/fluids/quality` |  |
 | `fluids.arm` | Preparar motor Fluids | acción |  | `/a/fluids/arm` |  |  |
 | `fluids.standby` | Previa · escena 24 | acción |  | `/a/fluids/standby` |  |  |
 | `fluids.play` | Play · escena 25 | acción |  | `/a/fluids/play` |  |  |
@@ -786,7 +792,8 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 |---|---|---|---|---|---|---|
 | `parte2.final.fx1` | FX1 · deriva X / anillo | float | 0 .. 1 | `/p/parte2/final/fx1` | `/pn/parte2/final/fx1` |  |
 | `parte2.final.fx2` | FX2 · deriva Y / profundidad | float | 0 .. 1 | `/p/parte2/final/fx2` | `/pn/parte2/final/fx2` |  |
-| `parte2.final.fx4` | FX4 · desplazamiento final | float | 0 .. 1 | `/p/parte2/final/fx4` | `/pn/parte2/final/fx4` |  |
+| `parte2.final.fx4` | Ripple · líneas onduladas | float | 0 .. 1 | `/p/parte2/final/fx4` | `/pn/parte2/final/fx4` |  |
+| `parte2.final.autoFx` | Movimiento automático | bool | false \| true | `/p/parte2/final/autoFx` | `/pn/parte2/final/autoFx` |  |
 | `parte2.final.button` | BOTON · feedback activo | bool | false \| true | `/p/parte2/final/button` | `/pn/parte2/final/button` |  |
 | `parte2.final.loop` | Repetir tinta | bool | false \| true | `/p/parte2/final/loop` | `/pn/parte2/final/loop` |  |
 | `parte2.final.flash` | Contraste pulsante | bool | false \| true | `/p/parte2/final/flash` | `/pn/parte2/final/flash` |  |
@@ -1078,8 +1085,8 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | `parte2.composition.warp.mask.3` | Máscara 4 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/3` | `/pn/parte2/composition/warp/mask/3` |  |
 | `parte2.composition.warp.mask.4` | Máscara 5 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/4` | `/pn/parte2/composition/warp/mask/4` |  |
 | `parte2.composition.warp.mask.5` | Máscara 6 | float | 0 .. 1 | `/p/parte2/composition/warp/mask/5` | `/pn/parte2/composition/warp/mask/5` |  |
-| `parte2.composition.warp.enabled` | Deformación activa | bool | false \| true | `/p/parte2/composition/warp/enabled` | `/pn/parte2/composition/warp/enabled` |  |
-| `parte2.composition.warp.amount` | Intensidad | float | -1 .. 1 | `/p/parte2/composition/warp/amount` | `/pn/parte2/composition/warp/amount` |  |
+| `parte2.composition.warp.enabled` | Agua · control manual activo | bool | false \| true | `/p/parte2/composition/warp/enabled` | `/pn/parte2/composition/warp/enabled` |  |
+| `parte2.composition.warp.amount` | Agua / expansión · intensidad | float | -1 .. 1 | `/p/parte2/composition/warp/amount` | `/pn/parte2/composition/warp/amount` |  |
 | `parte2.composition.warp.directionX` | Dirección X | float | -2 .. 2 | `/p/parte2/composition/warp/directionX` | `/pn/parte2/composition/warp/directionX` |  |
 | `parte2.composition.warp.directionY` | Dirección Y | float | -2 .. 2 | `/p/parte2/composition/warp/directionY` | `/pn/parte2/composition/warp/directionY` |  |
 | `parte2.composition.warp.depth` | Profundidad | float | 0 .. 4 | `/p/parte2/composition/warp/depth` | `/pn/parte2/composition/warp/depth` |  |
@@ -1294,6 +1301,7 @@ Generado 9/9/2026, 11:43:17 desde el registro de parámetros.
 | `parte2.transport.reset` | Reiniciar todo | acción |  | `/a/parte2/transport/reset` |  |  |
 | `parte2.transport.position` | Posición MIDI (pulsos) | acción |  | `/a/parte2/transport/position` |  |  |
 | `parte2.output.blackoutToggle` | Alternar blackout | acción |  | `/a/parte2/output/blackoutToggle` |  |  |
+| `parte2.quilombo.note` | QUILOMBO · nota de imagen y efecto | acción |  | `/a/parte2/quilombo/note` |  |  |
 | `parte2.fx.pulse` | Impulso · pulso de kick | acción |  | `/a/parte2/fx/pulse` |  |  |
 | `parte2.fx.perc` | Impulso · percusión (por nota) | acción |  | `/a/parte2/fx/perc` |  |  |
 | `parte2.fx.release` | Impulso · soltar todo | acción |  | `/a/parte2/fx/release` |  |  |

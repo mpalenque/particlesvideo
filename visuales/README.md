@@ -53,9 +53,20 @@ Después, `tools/launch-show.bat` abre las dos ventanas: la **salida** en kiosk 
 **editor** en el monitor. Antes de usarlo, ajustar `POS_X` dentro del `.bat` a la coordenada X
 donde arranca la LED en el escritorio extendido.
 
+En **macOS** el equivalente es `tools/launch-show.command` (o el doble clic en
+`ABRIR VISUALES.command`, en la carpeta `PARTE 1`): levanta el servidor si no está corriendo,
+busca la segunda pantalla, abre ahí la salida en kiosk y deja el editor en la principal. La
+primera vez va con `--preparar`, que abre la salida en una ventana común para poder aceptar el
+permiso de MIDI de Chrome. Está escrito sin una Mac adelante: el paso a paso y lo que falta
+probar están en [PLAN-MAC-M4PRO.md](../../PLAN-MAC-M4PRO.md) y en
+[docs/CONFIGURACION.md](docs/CONFIGURACION.md).
+
 - **Salida**: `http://localhost:5173/` — solo el canvas, sin ninguna UI encima.
 - **Editor**: `http://localhost:5173/editor.html` — va en la otra pantalla.
 - **Timeline Fluids**: `http://localhost:5173/fluids.html` — previa 24, PLAY 25, curvas, eventos y gestos.
+- **Respaldo de ajustes**: `http://localhost:5173/respaldo.html` — baja a un archivo y restaura lo
+  que guarda Chrome (mapeos, ajustes, sesión de Parte 2, documento de Fluids) para llevarlo a
+  otra computadora.
 
 El editor refleja la salida: si no está abierta la ventana de salida, avisa y espera.
 
@@ -235,6 +246,25 @@ Medido en la RTX 3090 del show, a 2688 × 1008 con bloom y sin vsync:
 **262 144 partículas → 4.1 ms por frame (244 fps)**; **524 288 → 7.9 ms (127 fps)**.
 O sea que hasta el preset `ultra` sobra margen para 60 fps.
 
+### Perfiles de máquina
+
+`master.perfil` junta las palancas de rendimiento en un solo control, para correr el show en una
+máquina con menos GPU que la 3090 (la MacBook Pro M4 Pro):
+
+| Perfil | Qué cambia | Qué se pierde |
+|---|---|---|
+| `completo` (default) | nada | — |
+| `mac` | `particles.sleepHidden` prendido, `render.msaa` apagado, `fluids.supersample` en 1,5 | Casi nada: el suavizado de las aristas |
+| `macLiviano` | lo de `mac` + `master.quality: medium` + `fluids.quality: balanced` | Masas de palitos más ralas; luz de Fluids más blanda, con un damero fino |
+
+Se aplica al elegirlo, pisa esos params aunque se hubieran tocado a mano, y lo que se toque
+después queda guardado. La tabla vive en `src/config/perfiles.js`; cuánto devuelve cada palanca,
+medido, está en [docs/perf/PALANCAS.md](docs/perf/PALANCAS.md).
+
+**Para comparar costos hay que medir sin tope de fps** (`node tools/bench-show.mjs --libre`):
+con el tope de 60 la placa baja de frecuencia y los milisegundos de GPU dan parecido para
+cualquier cosa.
+
 **La ventana de la LED tiene que estar en primer plano.** Si Chrome la tapa o la minimiza, frena
 `requestAnimationFrame`; hay una red de contención que mantiene el loop a ~4 fps, pero no
 reemplaza tener la ventana al frente.
@@ -253,6 +283,9 @@ Requieren `npm run dev` corriendo.
 | `node tools/smoke.mjs <url> <png> <seg> "<expr>"` | abre una página, evalúa una expresión y saca screenshot |
 | `node tools/smoke-io.mjs` | prueba MIDI/OSC/mapper/editor de punta a punta |
 | `node tools/gen-reference.mjs` | regenera `REFERENCIA-MIDI-OSC.md` y `.csv` |
+| `node tools/bench-show.mjs [--libre] [--ventana] [--comparar <json>]` | mide los tres motores (Parte 1, Fluids, Parte 2): intervalo real entre frames, GPU y solver de Fluids. `--libre` saca el tope de fps para comparar palancas; `--comparar` pone al lado los números de otra máquina (la base de la 3090 está en `docs/perf/`) |
+
+Buscan Chrome solas en Windows, macOS y Linux; si está en otro lugar, `CHROME_PATH=/ruta/al/chrome`.
 
 Fuera de esa lista, y sin Chrome ni `npm run dev`, está el respaldo de los medios de Parte 2:
 
