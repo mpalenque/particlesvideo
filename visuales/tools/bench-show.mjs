@@ -458,7 +458,9 @@ async function servidor() {
 const srv = await servidor();
 mkdirSync(SALIDA, { recursive: true });
 const pagina = await abrirPagina({
-  url: `${srv.url}/?clean`, ventana: VENTANA, prefijoPerfil: 'vis-bench-',
+  // sinrespaldo: con --ventana el Chrome no es headless y el perfil descartable se cargaría con el
+  // respaldo del repo (tools/respaldo-repo.mjs); el banco mide el show de fábrica, como la base.
+  url: `${srv.url}/?clean&sinrespaldo`, ventana: VENTANA, prefijoPerfil: 'vis-bench-',
   initScript: `(${prepararPagina.toString()})();`,
   // developer-features saca la cuantización de 100 µs de las timestamp queries.
   args: ['--enable-webgpu-developer-features', '--mute-audio', '--autoplay-policy=no-user-gesture-required',

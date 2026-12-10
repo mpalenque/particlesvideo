@@ -2715,3 +2715,90 @@ Pendiente de Manuel:
 - En la Mac: fases 1 a 4 del plan (instalar, medir con el proyector y Ableton abiertos, elegir
   perfil mirando la pared, ensayo completo).
 - Confirmar resolución y frecuencia del proyector: el show necesita 60 Hz.
+
+---
+
+## Los mapeos y los ajustes de Chrome, en el repo (2026-12-09)
+
+Manuel, textual, cuando le dije que el respaldo de Chrome había que bajarlo en la PC y llevarlo a
+mano: *"NONO EL MAPEO SI O SI LO TENES Q PONER EN EL REPO ASI SE LE CARGA AL OTRO"*.
+
+Tenía razón en el fondo: un paso manual que hay que acordarse de hacer en dos máquinas es el que se
+olvida la noche del show. Ahora el estado viaja con `git clone` y se carga solo.
+
+### Qué se hizo
+
+- **`config/respaldo-show.json`**: lo que guarda el Chrome del show, versionado. El de esta vuelta
+  son 7 claves y 440 KB: `vis.mappings` (74 mapeos), `vis.settings` (17 ajustes),
+  `parte2.mappings` (620 mapeos), `parte2.session.v1` (527 parámetros) y las tres que dependen de
+  la máquina (`vis.quality`, `vis.midiInputs`, `vis.midiInputs.all.v1`), que quedan anotadas en
+  `deMaquina` y no se cargan solas.
+- **`tools/respaldo-repo.mjs`**, plugin de Vite que sólo existe en el servidor de desarrollo (el
+  que levantan los dos lanzadores). Hace las dos puntas: recibe el estado desde `/respaldo.html` y
+  lo escribe en el archivo, y le agrega a cada página un chequeo que corre antes que el show.
+- **La carga automática**: un Chrome que no tiene ninguna clave `vis.*` ni `parte2.*` carga el
+  respaldo y deja la marca `vis.respaldo.repo`. Uno que ya tiene algo del show queda marcado
+  «propio» y **no se pisa nunca solo**: la PC sigue con lo suyo aunque el repo traiga otra cosa.
+- **`/respaldo.html`** suma «Guardar en el repo» y «Cargar el del repo». Descargar y elegir un
+  archivo a mano siguen estando.
+- `bench-show.mjs` abre con `?sinrespaldo`: con `--ventana` el Chrome no es headless y el perfil
+  descartable se habría cargado con el respaldo, y el banco mide el show de fábrica.
+
+Ningún archivo de `src/` cambió: el arranque del show es el mismo.
+
+### Qué se probó y se descartó
+
+- **Cargar el respaldo dentro del arranque (`main.js`), con `await`.** No alcanza: `Settings`,
+  `Mapper`, la sesión de Parte 2 y el documento de Fluids leen `localStorage` al construirse, y un
+  `await` al tope de un módulo no frena a los módulos hermanos. Además había que tocar cuatro
+  entradas (salida, editor, Fluids, Parte 2). Quedó un script clásico inyectado en el `<head>`, que
+  corre antes que cualquier módulo; si hay que cargar, escribe un `<script src>` que frena el
+  parser hasta terminar.
+- **No cargar en `?clean`.** Fue el primer diseño, pensando que `?clean` era de las herramientas.
+  Es la página de **salida** que abren los lanzadores en kiosk: se habría quedado sin mapeos justo
+  la ventana que importa. Lo que no se carga son Chrome headless y `?sinrespaldo`.
+- **Leer el LevelDB del perfil de Chrome desde Node** para sacar el estado. Descartado: es leer el
+  almacenamiento de todos los sitios para quedarse con uno. Se abrió
+  `respaldo.html?guardar=repo` en el Chrome de Manuel y la propia página mandó lo suyo.
+- **Pisar siempre con lo del repo.** Descartado sin probar: un `git pull` antes de un ensayo le
+  borraría a la máquina lo que se ajustó ahí. Traer lo del repo a un Chrome con estado es una
+  decisión, y es un botón.
+
+### Lo que apareció en el camino
+
+- **En la PC hay dos perfiles de Chrome con cosas del show.** El estado completo está en el perfil
+  «Manuel» (`Profile 7`); el otro (`Profile 3`) sólo tiene los mapeos de Parte 1, idénticos byte
+  a byte, y la calidad. El respaldo del repo salió del primero.
+- **El documento de Fluids no estaba en ninguno de los dos.** Sin `vis.radiance.show.v1`, la
+  sesión lee `public/radiance/show/fluids.show.json`, que ya viaja con el repo. No había nada que
+  respaldar.
+- **Un perfil nuevo no arranca vacío de claves**: el show escribe solo `vis.mappings` (los 74 de
+  fábrica), `vis.midiInputs`, `vis.quality` y `vis.midiInputs.all.v1`. Por eso la carga tiene que
+  correr **antes** del show y no «si falta `vis.mappings`».
+- **El servidor escucha en toda la red** (`vite --host`) y la ruta de guardar escribe un archivo
+  del repo. Sólo se acepta desde esta computadora, con el origen de la propia página y como
+  `application/json`. Probado: sin origen, con origen ajeno y con otro tipo de contenido contesta
+  403.
+- **El archivo va a un repo público.** Sólo entran claves `vis.*` y `parte2.*` (en ese puerto
+  pudo haber corrido otro proyecto y dejado las suyas). Revisado el de esta vuelta: sin correos,
+  rutas de usuario, direcciones ni credenciales.
+
+### Verificación
+
+Con perfiles descartables: headless no carga nada; un Chrome «normal» vacío queda con las 4 claves
+transferibles idénticas al repo, el `Mapper` arranca con los 74 mapeos y un cambio propio posterior
+sobrevive a la recarga; un Chrome con estado propio queda marcado «propio» y sin tocar; en
+`respaldo.html` «Cargar el del repo» lista 7 claves con 4 tildadas y restaura bien. `walk-scenes`
+limpio en las 29 escenas y los cues 60 a 83; `smoke-settings` y `smoke-persist` bien.
+
+Lo que no se probó: la carga en la Mac. Es el mismo Chrome y el mismo servidor, pero el perfil del
+lanzador de macOS (`VisualesLED-Chrome`) nunca se abrió.
+
+### Cómo sigue
+
+- Si se tocan mapeos o ajustes en la PC: `respaldo.html` → «Guardar en el repo», commit y push.
+  **Abrirla en el perfil de Chrome donde corre el show**, o se guarda el estado de otro.
+- En la otra máquina, si ya tiene estado: `git pull`, «Cargar el del repo», «Restaurar lo
+  marcado».
+- Queda sin viajar por el repo sólo el set de Ableton. Los medios de Parte 2 están copiados y
+  verificados en el SSD (`G:\PARTE2-MEDIA`, 48.687 archivos contra el manifiesto).

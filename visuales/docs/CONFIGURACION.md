@@ -70,7 +70,17 @@ Para medir una máquina: `node tools/bench-show.mjs --ventana --comparar docs/pe
 
 ## Respaldo de los ajustes del navegador
 
-Los mapeos, los ajustes del editor, la sesión de Parte 2 y el documento de Fluids viven en el `localStorage` de Chrome, por perfil y por dirección: **no viajan con GitHub ni con la carpeta**. `http://localhost:5173/respaldo.html` los baja a un JSON y los vuelve a cargar en otra computadora. Abrirla en el mismo Chrome donde corre el show. Al restaurar, las claves que dependen de la máquina (`vis.quality`, `vis.midiInputs`, `vis.midiInputs.all.v1`, `parte2.midiInputs`) vienen destildadas. El perfil de máquina viaja dentro de `vis.settings`: elegir el de la Mac **después** de restaurar.
+Los mapeos, los ajustes del editor y la sesión de Parte 2 viven en el `localStorage` de Chrome, por perfil y por dirección. Para que viajen a otra computadora están **versionados en el repo**: `config/respaldo-show.json` (el del 2026-12-09 salió del perfil de Chrome «Manuel» de la PC, que es el que tiene el estado completo del show). El documento de Fluids no necesita respaldo aparte: si Chrome no tiene uno propio, se lee de `public/radiance/show/fluids.show.json`, que ya está en el repo.
+
+**Carga automática.** El servidor del show (`npm start` / `npm run dev`, plugin `tools/respaldo-repo.mjs`) le agrega a cada página un chequeo que corre antes que el show. Un Chrome que no tiene **ninguna** clave `vis.*` ni `parte2.*` carga el respaldo del repo, sin las claves que dependen de la máquina, y lo avisa en la consola. Pasa una sola vez por perfil de Chrome: queda la marca `vis.respaldo.repo`. Un Chrome que ya tiene algo del show **no se pisa nunca solo**. Las herramientas headless de `tools/` y cualquier URL con `?sinrespaldo` no se cargan: prueban y miden el show de fábrica.
+
+**A mano**, en `http://localhost:5173/respaldo.html`, abierta en el mismo Chrome donde corre el show:
+
+- «Guardar en el repo» escribe `config/respaldo-show.json` con lo que tiene ese Chrome. Después hacen falta commit y push para que llegue a la otra máquina. El archivo va a un repo público: sólo entran claves `vis.*` y `parte2.*`.
+- «Cargar el del repo» → «Restaurar lo marcado» trae el respaldo a un Chrome que ya tiene estado (después de un `git pull`, por ejemplo). Pisa lo marcado.
+- «Descargar como archivo» y «Elegir archivo…» siguen estando para llevar un JSON a mano.
+
+Al restaurar, las claves que dependen de la máquina (`vis.quality`, `vis.midiInputs`, `vis.midiInputs.all.v1`, `parte2.midiInputs`) vienen destildadas. El perfil de máquina viaja dentro de `vis.settings`: elegir el de la Mac **después** de restaurar. Guardar y cargar del repo sólo andan con el servidor de desarrollo, que es el que levantan los lanzadores; el build de producción no los lleva y la página lo avisa.
 
 ## Pantalla completa y conexión MIDI
 

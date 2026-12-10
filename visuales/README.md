@@ -64,9 +64,13 @@ probar están en [PLAN-MAC-M4PRO.md](../../PLAN-MAC-M4PRO.md) y en
 - **Salida**: `http://localhost:5173/` — solo el canvas, sin ninguna UI encima.
 - **Editor**: `http://localhost:5173/editor.html` — va en la otra pantalla.
 - **Timeline Fluids**: `http://localhost:5173/fluids.html` — previa 24, PLAY 25, curvas, eventos y gestos.
-- **Respaldo de ajustes**: `http://localhost:5173/respaldo.html` — baja a un archivo y restaura lo
-  que guarda Chrome (mapeos, ajustes, sesión de Parte 2, documento de Fluids) para llevarlo a
-  otra computadora.
+- **Respaldo de ajustes**: `http://localhost:5173/respaldo.html` — lo que guarda Chrome (mapeos,
+  ajustes, sesión de Parte 2) viaja con el repo en `config/respaldo-show.json`. Un Chrome que no
+  tiene nada del show lo carga solo la primera vez que abre cualquier página; uno que ya tiene su
+  estado no se pisa nunca solo. Para actualizar la copia del repo: «Guardar en el repo» en esa
+  página, y después commit y push. Para traerla a un Chrome que ya tiene estado: `git pull`,
+  «Cargar el del repo» y «Restaurar lo marcado». Detalle en
+  [docs/CONFIGURACION.md](docs/CONFIGURACION.md).
 
 El editor refleja la salida: si no está abierta la ventana de salida, avisa y espera.
 

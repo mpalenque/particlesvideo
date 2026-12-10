@@ -24,7 +24,7 @@
   .vacio { padding: 14px 12px; color: #7d8594; }
   button, .archivo { font: inherit; background: #e9ecf1; color: #0b0c0f; border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
   button:disabled { opacity: .4; cursor: default; }
-  button.suave { background: #1d2129; color: #dfe3ea; font-weight: 400; }
+  button.suave, .archivo.suave { background: #1d2129; color: #dfe3ea; font-weight: 400; }
   input[type=file] { display: none; }
   .fila { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
   .aviso { min-height: 1.5em; color: #8fd19e; }
@@ -35,23 +35,33 @@
 <main>
   <h1>Respaldo de ajustes</h1>
   <p class="origen" id="origen"></p>
+  <p class="origen" id="estadoRepo"></p>
   <p>
-    Los mapeos MIDI/OSC, los ajustes del editor, la sesión de Parte 2 y el documento de Fluids
-    <strong>no están en GitHub</strong>: los guarda Chrome, por perfil y por dirección. Esta página
-    los baja a un archivo y los vuelve a cargar en otra computadora.
+    Los mapeos MIDI/OSC, los ajustes del editor, la sesión de Parte 2 y el documento de Fluids los
+    guarda Chrome, por perfil y por dirección. Para que viajen con el show, el repo lleva una copia
+    en <code>config/respaldo-show.json</code>: un Chrome que <strong>todavía no tiene nada del
+    show</strong> la carga solo la primera vez que abre la salida o el editor.
   </p>
   <p>
-    Abrila en <strong>el mismo Chrome donde corre el show</strong> (el que abre el lanzador), porque
-    cada perfil de Chrome tiene su propio almacenamiento.
+    Esta página guarda esa copia, se la trae a un Chrome que ya tiene lo suyo, y también baja y sube
+    el respaldo como archivo suelto. Abrila en <strong>el mismo Chrome donde corre el show</strong>
+    (el que abre el lanzador), porque cada perfil de Chrome tiene su propio almacenamiento.
   </p>
 
   <h2>1 · Guardar lo de esta computadora</h2>
   <ul id="actual"></ul>
   <div class="fila">
-    <button id="bajar">Descargar respaldo</button>
+    <button id="alRepo">Guardar en el repo</button>
+    <button class="suave" id="bajar">Descargar como archivo</button>
     <button class="suave" id="todas">Marcar todas</button>
     <button class="suave" id="ninguna">Ninguna</button>
   </div>
+  <p class="aviso" id="avisoGuardar"></p>
+  <p>
+    «Guardar en el repo» escribe <code>config/respaldo-show.json</code> en esta computadora. Para
+    que le llegue a la otra falta subirlo: <code>git add</code>, <code>git commit</code> y
+    <code>git push</code>.
+  </p>
 
   <h2>2 · Cargar un respaldo en esta computadora</h2>
   <p>
@@ -60,7 +70,8 @@
     vienen destildadas: en una computadora nueva conviene elegirlas ahí.
   </p>
   <div class="fila">
-    <label class="archivo" for="archivo">Elegir archivo…</label>
+    <button id="delRepo" disabled>Cargar el del repo</button>
+    <label class="archivo suave" for="archivo">Elegir archivo…</label>
     <input type="file" id="archivo" accept="application/json,.json">
     <span id="nombreArchivo" class="origen"></span>
   </div>
@@ -96,6 +107,13 @@ const CLAVES = {
 // Dependen de la computadora: los nombres de los puertos MIDI de Windows (loopMIDI) no existen
 // en macOS (IAC), y la calidad se elige según la GPU.
 const DE_MAQUINA = new Set(['vis.quality', 'vis.midiInputs', 'vis.midiInputs.all.v1', 'parte2.midiInputs']);
+// La anota la carga automática (tools/respaldo-repo.mjs) para no repetirse. Vive junto al estado
+// pero no es estado del show: ni se lista ni se respalda.
+const MARCA = 'vis.respaldo.repo';
+// Al repo va sólo lo del show. El origen es localhost:5173, y cualquier otro proyecto que haya
+// corrido en ese puerto dejó sus claves en este mismo perfil; el repo es público.
+const esDelShow = (clave) => clave.startsWith('vis.') || clave.startsWith('parte2.');
+const RUTA_REPO = 'config/respaldo-show.json';
 
 const $ = (id) => document.getElementById(id);
 const peso = (texto) => {
@@ -103,9 +121,10 @@ const peso = (texto) => {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 };
 
-function avisar(texto, mal = false) {
-  $('aviso').textContent = texto;
-  $('aviso').classList.toggle('mal', mal);
+// Cada sección avisa al lado de sus botones: «aviso» es el de cargar, «avisoGuardar» el de guardar.
+function avisar(texto, mal = false, donde = 'aviso') {
+  $(donde).textContent = texto;
+  $(donde).classList.toggle('mal', mal);
 }
 
 function fila(clave, valor, marcada) {
@@ -149,13 +168,15 @@ function leerActual() {
   const datos = {};
   for (let i = 0; i < localStorage.length; i++) {
     const clave = localStorage.key(i);
-    datos[clave] = localStorage.getItem(clave);
+    if (clave !== MARCA) datos[clave] = localStorage.getItem(clave);
   }
   return datos;
 }
 
 let actual = {};
 let entrante = {};
+// El respaldo que tiene el repo, si el servidor de desarrollo lo sirve; null si no hay.
+let delRepo = null;
 
 function refrescar() {
   actual = leerActual();
@@ -164,36 +185,62 @@ function refrescar() {
   $('bajar').disabled = !Object.keys(actual).length;
 }
 
-$('origen').textContent = `Almacenamiento de ${location.origin}`;
-$('todas').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = true; });
-$('ninguna').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = false; });
-
-$('bajar').onclick = () => {
-  const claves = marcadas($('actual'));
-  if (!claves.length) return avisar('No hay ninguna clave marcada.', true);
-  const respaldo = {
+function armar(claves) {
+  return {
     formato: 1,
     origen: location.origin,
     fecha: new Date().toISOString(),
     plataforma: navigator.platform,
+    // Viaja en el archivo para que la carga automática sepa qué saltear sin conocer esta lista.
+    deMaquina: claves.filter(c => DE_MAQUINA.has(c)),
     claves: Object.fromEntries(claves.map(c => [c, actual[c]])),
   };
-  const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' }));
-  enlace.download = `visuales-respaldo-${respaldo.fecha.slice(0, 10)}.json`;
-  enlace.click();
-  URL.revokeObjectURL(enlace.href);
-  avisar(`Respaldo descargado: ${claves.length} claves.`);
-};
+}
 
-$('archivo').onchange = async (ev) => {
-  const archivo = ev.target.files[0];
-  if (!archivo) return;
-  $('nombreArchivo').textContent = archivo.name;
+// Guardar y cargar del repo los atiende el servidor de desarrollo (tools/respaldo-repo.mjs). Con
+// el build de producción, o con la página abierta como archivo suelto, esas rutas no existen y
+// queda sólo el respaldo por archivo.
+async function consultarRepo() {
+  let hayServicio = false;
+  delRepo = null;
+  try {
+    const r = await fetch('/__respaldo/estado.json', { cache: 'no-store' });
+    const dicho = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
+    hayServicio = !!dicho;
+    if (r.ok && dicho?.formato === 1) delRepo = dicho;
+  } catch { /* sin servidor: queda todo apagado abajo */ }
+  $('alRepo').disabled = !hayServicio;
+  $('delRepo').disabled = !delRepo;
+  $('estadoRepo').textContent = !hayServicio
+    ? 'Guardar y cargar del repo sólo anda con el servidor del show levantado (npm start).'
+    : delRepo
+      ? `El repo tiene un respaldo del ${String(delRepo.fecha).slice(0, 10)} · ${delRepo.plataforma || 'origen desconocido'} · ${Object.keys(delRepo.claves).length} claves.`
+      : `El repo todavía no tiene respaldo (${RUTA_REPO}).`;
+}
+
+async function guardarEnRepo() {
+  const claves = marcadas($('actual')).filter(esDelShow);
+  if (!claves.length) return avisar('No hay ninguna clave del show marcada.', true, 'avisoGuardar');
+  try {
+    const r = await fetch('/__respaldo/guardar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(armar(claves)),
+    });
+    const dicho = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
+    if (!r.ok || !dicho?.ok) throw new Error(dicho?.error ?? `el servidor contestó ${r.status}`);
+    avisar(`Guardado en ${dicho.archivo}: ${dicho.claves} claves. Falta subirlo (commit y push) para que le llegue a la otra computadora.`, false, 'avisoGuardar');
+    await consultarRepo();
+  } catch (err) {
+    avisar(`No se pudo guardar en el repo: ${err.message}`, true, 'avisoGuardar');
+  }
+}
+
+function mostrarEntrante(respaldo, nombre) {
+  $('nombreArchivo').textContent = nombre;
   $('restaurar').disabled = true;
   $('entrante').hidden = true;
   try {
-    const respaldo = JSON.parse(await archivo.text());
     const claves = respaldo?.claves;
     if (respaldo?.formato !== 1 || !claves || typeof claves !== 'object' || Array.isArray(claves)) {
       throw new Error('no es un respaldo de esta página');
@@ -204,12 +251,39 @@ $('archivo').onchange = async (ev) => {
     listar($('entrante'), entrante, clave => !DE_MAQUINA.has(clave));
     $('entrante').hidden = false;
     $('restaurar').disabled = false;
-    avisar(`Respaldo del ${String(respaldo.fecha).slice(0, 10)} · ${respaldo.plataforma ?? 'origen desconocido'}.`);
+    avisar(`Respaldo del ${String(respaldo.fecha).slice(0, 10)} · ${respaldo.plataforma || 'origen desconocido'}. Todavía no se cargó nada: revisá lo marcado y apretá «Restaurar lo marcado».`);
   } catch (err) {
     entrante = {};
-    avisar(`No se pudo leer el archivo: ${err.message}`, true);
+    avisar(`No se pudo leer el respaldo: ${err.message}`, true);
   }
+}
+
+$('origen').textContent = `Almacenamiento de ${location.origin}`;
+$('todas').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = true; });
+$('ninguna').onclick = () => $('actual').querySelectorAll('input').forEach(c => { c.checked = false; });
+$('alRepo').onclick = guardarEnRepo;
+
+$('bajar').onclick = () => {
+  const claves = marcadas($('actual'));
+  if (!claves.length) return avisar('No hay ninguna clave marcada.', true, 'avisoGuardar');
+  const respaldo = armar(claves);
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' }));
+  enlace.download = `visuales-respaldo-${respaldo.fecha.slice(0, 10)}.json`;
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+  avisar(`Respaldo descargado: ${claves.length} claves.`, false, 'avisoGuardar');
 };
+
+$('archivo').onchange = async (ev) => {
+  const archivo = ev.target.files[0];
+  if (!archivo) return;
+  let respaldo = null;
+  try { respaldo = JSON.parse(await archivo.text()); } catch { /* lo rechaza la validación */ }
+  mostrarEntrante(respaldo, archivo.name);
+};
+
+$('delRepo').onclick = () => mostrarEntrante(delRepo, RUTA_REPO);
 
 $('restaurar').onclick = () => {
   const claves = marcadas($('entrante'));
@@ -225,6 +299,11 @@ $('restaurar').onclick = () => {
 };
 
 refrescar();
+// ?guardar=repo guarda sin que nadie toque nada: alcanza con abrir esta dirección en el Chrome del
+// show para sacar su estado al repo. El parámetro se quita para que recargar no vuelva a guardar.
+const pideGuardar = new URLSearchParams(location.search).get('guardar') === 'repo';
+if (pideGuardar) history.replaceState(null, '', location.pathname);
+consultarRepo().then(() => { if (pideGuardar) guardarEnRepo(); });
 </script>
 </body>
 </html>
